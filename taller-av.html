@@ -1,0 +1,1528 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sincronía — Taller AV</title>
+<style>
+:root{
+  --bg:#000; --fg:#fff;
+  --g1:#a6a6a6; --g2:#707070; --g3:#454545;
+  --rule:#242424; --rule2:#141414;
+  --ac:#ff3300;
+  --hv:"Helvetica Neue",Helvetica,Arial,"Liberation Sans",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#000;color:var(--fg);font-family:var(--hv);overflow:hidden}
+body{-webkit-font-smoothing:antialiased;font-weight:400}
+
+#viewport{position:fixed;inset:0;background:#000}
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:center center;
+  background:var(--bg);overflow:hidden}
+
+.slide{position:absolute;inset:0;padding:70px 84px;opacity:0;pointer-events:none;
+  transition:opacity .2s linear;display:flex;flex-direction:column;justify-content:center}
+.slide.active{opacity:1;pointer-events:auto}
+.slide.compact{justify-content:flex-start;padding-top:60px}
+
+/* ---------- tipografía ---------- */
+h1{font-size:66px;line-height:1.0;margin:0;letter-spacing:-.035em;font-weight:400}
+h2{font-size:44px;line-height:1.04;margin:0 0 16px;letter-spacing:-.03em;font-weight:400}
+h3{font-size:12px;margin:0 0 10px;letter-spacing:.16em;text-transform:uppercase;font-weight:700}
+.kicker{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--g2);margin-bottom:18px;font-weight:400}
+.kicker.p2,.kicker.p3,.kicker.p4{color:var(--g2)}
+.lead{font-size:21px;line-height:1.5;color:var(--g1);max-width:60ch;margin:0 0 20px;font-weight:400;letter-spacing:-.011em}
+.small{font-size:15px;line-height:1.55;color:var(--g2);letter-spacing:-.005em}
+.mono{font-family:var(--hv)}
+em{font-style:normal;color:var(--fg);border-bottom:1px solid var(--ac);padding-bottom:1px}
+strong{font-weight:700;color:var(--fg)}
+.num{font-size:11px;letter-spacing:.2em;color:var(--g3);text-transform:uppercase}
+code{font-family:var(--hv);letter-spacing:.02em}
+
+ul.pts{list-style:none;margin:0;padding:0;border-bottom:1px solid var(--rule2)}
+ul.pts li{position:relative;padding:13px 0;margin:0;font-size:17px;line-height:1.45;color:var(--g1);
+  border-top:1px solid var(--rule2);letter-spacing:-.008em}
+ul.pts li span.small{display:block;margin-top:4px;color:var(--g2);font-size:14px}
+
+/* ---------- layout ---------- */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}
+.cols.s{grid-template-columns:1.06fr .94fr}
+.cols.w{grid-template-columns:1.38fr .62fr}
+.row{display:flex;gap:26px;align-items:baseline;flex-wrap:wrap}
+
+.card{border-top:1px solid var(--rule);padding:14px 0 0}
+.card h3{color:var(--fg)}
+.card p{margin:0;font-size:14.5px;line-height:1.55;color:var(--g1);letter-spacing:-.006em}
+.card p+p{margin-top:10px}
+.card.acc{border-top:1px solid var(--fg)}
+.card.warn{border-top:1px solid var(--ac)}
+.card.warn h3{color:var(--ac)}
+
+.tag{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--g2)}
+.tag.a1,.tag.a2,.tag.a3{color:var(--g2)}
+
+table.t{width:100%;border-collapse:collapse;font-size:14.5px}
+table.t th{text-align:left;font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--g3);font-weight:400;padding:0 18px 9px 0;border-bottom:1px solid var(--rule)}
+table.t td{padding:11px 18px 11px 0;border-bottom:1px solid var(--rule2);color:var(--g1);vertical-align:top;line-height:1.4}
+table.t td:first-child{color:var(--fg);white-space:nowrap}
+table.t td b{color:var(--fg);font-weight:700}
+
+/* ---------- portadas de sección ---------- */
+.section-slide{justify-content:center;align-items:flex-start}
+.section-slide .big{font-size:104px;line-height:.94;letter-spacing:-.05em;font-weight:400}
+.section-slide .mega2{font-size:134px;line-height:.9;letter-spacing:-.05em;font-weight:400;color:var(--fg)}
+.section-slide .mega{font-size:230px;line-height:.82;letter-spacing:-.045em;font-weight:400;color:var(--ac);white-space:nowrap}
+.section-slide .big2{font-size:46px;line-height:1.12;letter-spacing:-.015em;font-weight:400;color:var(--fg);margin-top:54px;max-width:20ch}
+.section-slide .idx{font-size:11px;letter-spacing:.3em;color:var(--ac);margin-bottom:26px;text-transform:uppercase}
+.section-slide .sub{font-size:19px;color:var(--g2);margin-top:26px;max-width:56ch;line-height:1.5;
+  border-top:1px solid var(--rule);padding-top:18px}
+.bars{position:absolute;left:84px;right:84px;bottom:46px;height:2px;display:flex;gap:6px}
+.bars i{flex:1;background:var(--rule)}
+.bars i.on{background:var(--fg)}
+
+/* ---------- media ---------- */
+.slot{position:relative;border:1px solid var(--rule);background:none;
+  display:flex;align-items:flex-end;overflow:hidden;min-height:110px}
+.slot .lbl{padding:16px}
+.slot .lbl b{display:block;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--fg);margin-bottom:8px;font-weight:400}
+.slot .lbl span{display:block;font-size:12.5px;color:var(--g2);line-height:1.45;max-width:36ch}
+.slot .lbl code{display:block;margin-top:10px;font-size:10px;letter-spacing:.1em;color:var(--g3)}
+.slot.filled{background-size:cover;background-position:center}
+.slot.filled .lbl{display:none}
+.slot.r16{aspect-ratio:16/9} .slot.r43{aspect-ratio:4/3} .slot.r11{aspect-ratio:1/1}
+
+.cap{font-size:11.5px;letter-spacing:0;color:var(--g3);margin-top:10px;line-height:1.5}
+.cap a{color:var(--ac);text-decoration:none;border-bottom:1px solid rgba(255,51,0,.4)}
+.cap i{font-style:italic;color:var(--g2)}
+.slot .play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;
+  border:1px solid rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}
+.slot .play:after{content:"";border-left:13px solid #fff;border-top:8px solid transparent;border-bottom:8px solid transparent;margin-left:3px}
+.slot .vplay{pointer-events:none;z-index:3;transition:opacity .15s,background .15s,border-color .15s}
+.slot:hover .vplay{background:var(--ac);border-color:var(--ac)}
+.slot.playing .vplay{opacity:0}
+.slot .vbar{position:absolute;left:0;right:0;bottom:0;height:34px;background:rgba(0,0,0,.88);
+  border-top:1px solid var(--rule);display:flex;align-items:center;z-index:4;user-select:none;transition:opacity .16s}
+.slot.playing:not(:hover) .vbar{opacity:.28}
+.slot .vb{font-family:var(--hv);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--g1);
+  background:none;border:0;border-right:1px solid var(--rule);height:100%;padding:0 10px;cursor:pointer;flex:0 0 auto}
+.slot .vb:hover{color:var(--fg);background:#141414}
+.slot .vb.r{border-right:0;border-left:1px solid var(--rule)}
+.slot .vseek{flex:1;height:100%;display:flex;align-items:center;padding:0 12px;cursor:pointer;min-width:70px;touch-action:none}
+.slot .vtrk{width:100%;height:3px;background:#2e2e2e;position:relative}
+.slot .vseek:hover .vtrk{height:5px}
+.slot .vfill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--ac);pointer-events:none}
+.slot .vdot{position:absolute;top:50%;left:0;width:9px;height:9px;background:var(--fg);transform:translate(-50%,-50%);pointer-events:none}
+.slot .vtick{position:absolute;top:-2px;bottom:-2px;width:1px;background:rgba(255,255,255,.45);pointer-events:none}
+.slot .vtime{font-size:10px;letter-spacing:.05em;color:var(--g2);padding:0 10px;border-left:1px solid var(--rule);
+  white-space:nowrap;font-variant-numeric:tabular-nums}
+.slot .vcues{position:absolute;left:8px;top:8px;right:8px;display:flex;gap:5px;flex-wrap:wrap;z-index:4;transition:opacity .16s;pointer-events:none}
+.slot.playing:not(:hover) .vcues{opacity:0}
+.slot .vcue{pointer-events:auto;font-family:var(--hv);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
+  padding:5px 8px;background:rgba(0,0,0,.82);border:1px solid var(--rule);color:var(--g1);cursor:pointer}
+.slot .vcue:hover{border-color:var(--ac);color:var(--fg);background:#000}
+.slot.embed{cursor:pointer;align-items:stretch}
+.slot.embed:hover .play{background:var(--ac);border-color:var(--ac)}
+.slot iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.slot .fbk{position:absolute;inset:0;background:#000;display:flex;flex-direction:column;
+  align-items:flex-start;justify-content:center;padding:26px;gap:14px}
+.slot .fbk b{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--ac);font-weight:400}
+.slot .fbk span{font-size:11.5px;color:var(--g3);line-height:1.5;max-width:44ch}
+.slot .fbk .fbtn{display:inline-block;padding:11px 20px;border:1px solid var(--fg);color:var(--fg);
+  font-size:12.5px;letter-spacing:.02em;text-decoration:none;background:none}
+.slot .fbk .fbtn:hover{background:var(--fg);color:#000}
+.slot .fbk .fretry{padding:0;border:0;background:none;color:var(--g2);font-family:var(--hv);
+  font-size:11px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+.slot .fbk .fretry:hover{color:var(--fg)}
+/* ---------- bloques de alto impacto ---------- */
+.crit{border-top:1px solid var(--rule);padding-top:16px}
+.crit .n{display:block;font-size:13px;letter-spacing:.24em;color:var(--ac);margin-bottom:14px}
+.crit h3{font-size:26px;letter-spacing:-.02em;text-transform:none;font-weight:400;margin:0 0 10px;color:var(--fg)}
+.crit p{font-size:16.5px;line-height:1.5;color:var(--g1);margin:0;max-width:34ch}
+
+.titleblock .t1{font-size:86px;line-height:.9;letter-spacing:-.05em;font-weight:400}
+.titleblock .t2{font-size:20px;letter-spacing:.34em;text-transform:uppercase;color:var(--ac);margin-top:20px}
+
+.quote{font-size:33px;line-height:1.24;letter-spacing:-.025em;color:var(--fg);font-weight:400;margin:0}
+.quote b{font-weight:700}
+.srcline .a{font-size:22px;letter-spacing:-.02em;color:var(--fg)}
+.srcline .b{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--g2);margin-top:8px}
+
+h2.xl{font-size:76px;line-height:.94;letter-spacing:-.045em;margin-bottom:0}
+
+/* ---------- palabra a pantalla completa (demo McGurk) ---------- */
+#word{position:absolute;inset:0;background:#000;z-index:60;display:none;
+  align-items:center;justify-content:center;cursor:pointer}
+#word.show{display:flex}
+#word b{font-weight:400;font-size:190px;line-height:.9;letter-spacing:-.05em;color:var(--fg);text-align:center}
+#word .h{position:absolute;left:0;right:0;bottom:30px;text-align:center;font-size:10px;
+  letter-spacing:.24em;text-transform:uppercase;color:#232323}
+
+.dgm{border:1px solid var(--rule);padding:18px}
+.dgm svg{display:block;width:100%;height:auto}
+.modelbl{display:flex;align-items:center;padding:0 14px;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--g3);border-right:1px solid var(--rule)}
+
+/* ---------- demos ---------- */
+.demo{border:1px solid var(--rule);padding:0;display:flex;flex-direction:column}
+.demo .head{display:flex;justify-content:space-between;align-items:baseline;padding:13px 16px;border-bottom:1px solid var(--rule)}
+.demo .head .t{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--fg)}
+.demo .head .h{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--g3)}
+.demo canvas.cv{width:100%;display:block;background:#000;border-bottom:1px solid var(--rule)}
+.ctrls{display:flex;flex-wrap:wrap;gap:0;align-items:stretch;border-bottom:1px solid var(--rule)}
+.ctrls:last-of-type{border-bottom:0}
+button.btn{flex:0 0 auto;font-family:var(--hv);font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+  padding:12px 16px;border:0;border-right:1px solid var(--rule);background:none;color:var(--g1);cursor:pointer;
+  transition:background .1s,color .1s}
+button.btn:hover{color:var(--fg);background:#0d0d0d}
+button.btn.on{background:var(--fg);color:#000}
+button.btn.p2{color:var(--ac)}
+button.btn.p2.on{background:var(--ac);color:#000}
+button.btn.big{padding:12px 22px;color:var(--fg)}
+.sl{display:flex;flex-direction:column;gap:7px;min-width:150px;flex:1;padding:12px 16px;border-right:1px solid var(--rule);justify-content:center}
+.sl label{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--g3);display:flex;justify-content:space-between;gap:10px}
+.sl label b{color:var(--fg);font-weight:400}
+input[type=range]{-webkit-appearance:none;width:100%;height:1px;background:var(--g3);outline:none;margin:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height:9px;background:var(--fg);cursor:pointer;border:0;border-radius:0}
+input[type=range]::-moz-range-thumb{width:9px;height:9px;background:var(--fg);cursor:pointer;border:0;border-radius:0}
+.readout{font-size:12.5px;color:var(--g2);line-height:1.5;padding:12px 16px;letter-spacing:-.003em}
+.readout b{color:var(--fg);font-weight:400;border-bottom:1px solid var(--ac)}
+.matrix{display:grid;gap:1px;font-size:9px;padding:14px 16px;border-bottom:1px solid var(--rule);background:none}
+.matrix .cell{height:24px;background:#0e0e0e;border:1px solid var(--rule);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;color:var(--g3);margin:1px}
+.matrix .cell:hover{border-color:var(--g3)}
+.matrix .cell.on{background:var(--fg);border-color:var(--fg);color:#000}
+.matrix .lbl{display:flex;align-items:center;color:var(--g3);letter-spacing:.14em;text-transform:uppercase;font-size:9px;height:24px;margin:1px}
+
+/* ---------- HUD ---------- */
+#hud{position:fixed;left:0;right:0;bottom:0;height:2px;background:#121212;z-index:40}
+#hud i{display:block;height:100%;background:var(--ac);width:0;transition:width .2s linear}
+#counter{position:fixed;right:16px;bottom:14px;font-family:var(--hv);font-size:10px;letter-spacing:.14em;color:var(--g3);z-index:41}
+#toast{position:fixed;left:50%;top:0;transform:translateX(-50%);background:#000;border-bottom:1px solid var(--ac);
+  padding:10px 22px;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--fg);z-index:60;opacity:0;
+  transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:1}
+
+#notes{position:fixed;left:0;right:0;bottom:0;max-height:44vh;overflow:auto;background:#000;border-top:1px solid var(--ac);
+  padding:24px 32px 30px;z-index:50;transform:translateY(101%);transition:transform .2s;font-size:14px;line-height:1.65;color:var(--g1)}
+#notes.show{transform:translateY(0)}
+#notes h4{margin:0 0 14px;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--ac);font-weight:400}
+#notes p{margin:0 0 12px;max-width:106ch}
+#notes b{color:var(--fg);font-weight:700}
+#notes i{color:var(--fg);font-style:italic}
+#notes .src{color:var(--g2);font-size:13px;border-top:1px solid var(--rule);padding-top:12px;margin-top:16px;max-width:106ch}
+#notes .src b{color:var(--fg);font-weight:400;border-bottom:1px solid var(--ac)}
+
+#index{position:fixed;inset:0;background:#000;z-index:70;padding:44px 52px;overflow:auto;display:none}
+#index.show{display:block}
+#index h4{font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--ac);margin:26px 0 12px;font-weight:400;
+  border-top:1px solid var(--rule);padding-top:12px}
+#index .it{display:flex;gap:16px;padding:5px 0;cursor:pointer;font-size:13.5px;color:var(--g1);letter-spacing:-.005em}
+#index .it:hover{color:var(--fg)}
+#index .it span{font-size:11px;color:var(--g3);width:26px;letter-spacing:.06em}
+#index .it.cur{color:var(--ac)}
+#index .cols3{columns:3;column-gap:44px}
+
+#audiogate{position:fixed;inset:0;background:#000;z-index:80;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:24px;cursor:pointer}
+#audiogate.hide{display:none}
+#audiogate .t{font-size:44px;font-weight:400;letter-spacing:-.035em}
+#audiogate .s{font-size:10px;color:var(--g2);letter-spacing:.24em;text-transform:uppercase;
+  border-top:1px solid var(--rule);padding-top:20px}
+
+.hint{position:absolute;left:84px;bottom:44px;font-size:9.5px;color:var(--g3);letter-spacing:.2em;text-transform:uppercase}
+.warnbar{border-top:1px solid var(--ac);padding-top:13px;font-size:14.5px;color:var(--g1);line-height:1.5}
+.warnbar b{color:var(--ac);font-weight:400;text-transform:uppercase;font-size:10px;letter-spacing:.2em;display:block;margin-bottom:8px}
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+<!-- ============ PORTADA ============ -->
+<section class="slide section-slide" data-sec="Percepción" data-t="Portada">
+  <div class="mega2">Syncro AV<br>para live<br>performance</div>
+  <div class="nt" hidden><h4>Guión</h4><p>Antes de empezar: mostrar veinte segundos de material audiovisual y repetirlos sin audio. Instala la pregunta del taller sin explicarla.</p></div>
+</section>
+
+<!-- ============ PARTE 1 ============ -->
+<section class="slide section-slide" data-t="¿Por qué?">
+  <div class="mega">¿Por qué?</div>
+  <div class="big2">Principios perceptivos y neurológicos</div>
+  <div class="nt" hidden><h4>Guión</h4><p>Ocho mecanismos de integración multisensorial y sincronización colectiva. Operan de manera automática en cualquier espectador, y por eso funcionan como condiciones de trabajo antes de tocar un solo parámetro. No son efectos opcionales ni culturales: son propiedades del sistema perceptivo. Por eso el taller empieza acá y no en la técnica.</p></div>
+</section>
+
+<section class="slide" data-t="Integración multisensorial">
+  <div class="cols" style="grid-template-columns:1.08fr .92fr;gap:56px;align-items:center">
+    <div>
+      <h1 style="font-size:74px;line-height:.94;letter-spacing:-.045em">Integración<br>multisensorial</h1>
+      <p class="lead" style="font-size:21px;margin-top:28px;max-width:38ch">El cerebro recibe cada sentido por separado y tiene que decidir qué estímulos pertenecen a un mismo evento del mundo. Usa dos criterios.</p>
+    </div>
+    <div>
+      <div class="dgm" data-dgm="integracion"></div>
+    </div>
+  </div>
+  <div class="cols" style="grid-template-columns:1fr 1fr;gap:56px;margin-top:56px">
+    <div class="crit"><span class="n">01</span>
+      <h3>Coincidencia temporal</h3>
+      <p>Dos estímulos dentro de una ventana breve se atribuyen al mismo evento.</p></div>
+    <div class="crit"><span class="n">02</span>
+      <h3>Coincidencia espacial</h3>
+      <p>Dos estímulos del mismo lugar se atribuyen al mismo objeto.</p></div>
+  </div>
+  <div class="nt" hidden><h4>Guión</h4>
+  <p>Hay un tercer criterio que no está en pantalla: la <b>ponderación por confiabilidad</b>. Ante información contradictoria pesa más el sentido más preciso para esa tarea — la vista para el espacio, el oído para el tiempo. Es el que explica el efecto de ventrílocuo.</p>
+  <p>Los ocho principios que siguen son casos particulares de estos criterios y de su escala colectiva.</p>
+  <div class="src">Base: <b>Ernst &amp; Banks (2002)</b>, integración estadísticamente óptima; <b>Stein &amp; Meredith, The Merging of the Senses (1993)</b>.</div></div>
+</section>
+
+<!-- 1 SÍNCRESIS -->
+<section class="slide" data-t="1 · Síncresis">
+  <div class="cols s">
+    <div>
+      <div class="num">Principio 1 de 8</div>
+      <h2 style="margin-top:10px">Síncresis</h2>
+      <p class="lead">Michel Chion, <em>La audiovisión</em> (1990). Contracción de sincronismo y síntesis: la soldadura automática entre un sonido y una imagen que ocurren en el mismo instante.</p>
+      <div class="card acc"><h3>Mecanismo</h3>
+        <p>La coincidencia temporal alcanza para que el sistema perceptivo atribuya una relación causal. No hace falta que la relación exista, ni que el sonido sea verosímil, ni que el espectador no conozca el truco.</p></div>
+      <div class="card" style="margin-top:18px"><h3>Por qué importa</h3>
+        <p>El sonido le transfiere a la imagen propiedades que la imagen no tiene: material, masa, dureza. Chion lo llama <em>valor añadido</em>. Elegir el sonido de un impacto es elegir de qué está hecho el objeto.</p></div>
+    </div>
+    <div>
+      <div class="slot r16" data-yt="OC7WSENO9H8" data-video="media/v1-01-foley.mp4" data-hls="media/foley/index.m3u8"
+           data-label="Video · cómo se fabrican los sonidos"
+           data-desc="Foley: los sonidos de golpes, pasos y roturas se producen con objetos distintos de los que aparecen en pantalla."></div>
+      <div class="cap">Insider — <i>10 Unusual Ways Foley Artists Make Sounds</i> · <a href="https://www.youtube.com/watch?v=OC7WSENO9H8" target="_blank">youtube.com ↗</a></div>
+      <div class="card" style="margin-top:18px"><h3>Evidencia</h3>
+        <p>Toda la práctica del foley se apoya en este principio y funciona con el público general desde hace un siglo.</p></div>
+    </div>
+  </div>
+  <div class="nt" hidden><h4>Guión</h4>
+  <p>Ejemplo concreto: el puñetazo en cine suele grabarse golpeando carne cruda o un guante contra cuero. No se percibe como error porque la coincidencia temporal domina sobre la verosimilitud del timbre.</p>
+  <p>Precisión: la síncresis garantiza la atribución causal, no que cualquier sonido funcione. La lectura del material sí depende del timbre, y ahí está lo diseñable.</p>
+  <div class="src">Fuente: <b>Michel Chion, La audiovisión (1990)</b> — síncresis y valor añadido.</div></div>
+</section>
+
+<!-- 2 VENTRÍLOCUO -->
+<section class="slide" data-t="2 · Efecto de ventrílocuo">
+  <div class="cols" style="grid-template-columns:.46fr .54fr;gap:58px;align-items:center">
+    <div>
+      <div class="num">Principio 2 de 8</div>
+      <h2 style="font-size:60px;line-height:.96;margin-top:16px">Efecto de<br>ventrílocuo</h2>
+      <p class="lead" style="font-size:23px;margin-top:30px;max-width:26ch">El sonido se escucha donde está la imagen que se mueve con él.</p>
+    </div>
+    <div>
+      <div class="dgm" data-dgm="sala"></div>
+    </div>
+  </div>
+  <div class="nt" hidden><h4>Guión</h4>
+  <p><b>Mecanismo.</b> La visión tiene mucha mejor resolución espacial que el oído. El sistema nervioso combina las dos estimaciones dando más peso a la más precisa: es ponderación por confiabilidad, no dominio de la vista.</p>
+  <p><b>Por qué importa.</b> En casi cualquier sala la pantalla y el sonido están en posiciones distintas. El elemento visual que reacciona en sincronía arrastra la localización del sonido hacia su posición en pantalla.</p>
+  <p><b>Límite.</b> Funciona mientras la discrepancia espacial sea moderada y la sincronía temporal se mantenga. En auriculares el efecto se debilita mucho: es un efecto de sala. Si hay parlantes separados, hacer la prueba con ojos cerrados y ojos abiertos.</p>
+  <p><b>Evidencia.</b> Alais y Burr (2004) midieron la localización visual y auditiva por separado y en conflicto: el desplazamiento coincide con el que predice un modelo de integración óptima.</p>
+  <div class="src">Fuente: <b>Alais &amp; Burr (2004), Current Biology</b>.</div></div>
+</section>
+
+<!-- 3 McGURK -->
+<section class="slide" data-t="3 · Efecto McGurk">
+  <div class="cols" style="grid-template-columns:.44fr .56fr;gap:58px;align-items:center">
+    <div>
+      <div class="num">Principio 3 de 8</div>
+      <h2 style="font-size:80px;line-height:.9;letter-spacing:-.045em;margin-top:16px">Efecto<br>McGurk</h2>
+      <p class="lead" style="font-size:25px;margin-top:32px;max-width:24ch">Lo que se ve modifica lo que se escucha.</p>
+    </div>
+    <div>
+      <div class="demo" style="border:1px solid var(--rule)">
+        <div class="head"><span class="t">Demostración</span><span class="h">audio + palabra en pantalla</span></div>
+        <div class="ctrls">
+          <button class="btn big" data-word="BICICLETA">1 · Bicicleta</button>
+          <button class="btn big" data-word="ALQUILER">2 · Alquiler</button>
+        </div>
+        <div class="ctrls">
+          <button class="btn big" data-play>P · Reproducir audio</button>
+        </div>
+        <div class="readout">La palabra va a pantalla completa con <b>1</b> y <b>2</b>. <b>P</b> reproduce el audio una vez. <b>Esc</b> vuelve al slide.</div>
+      </div>
+    </div>
+  </div>
+  <div class="nt" hidden><h4>Guión</h4>
+  <p><b>McGurk (1976).</b> Audio de /ba/ con video de una boca articulando /ga/ se percibe como /da/. Persiste aunque se conozca el truco. Es específico del habla.</p>
+  <p><b>Lo generalizable</b> son las correspondencias intermodales: agudo con alto, chico, claro y anguloso; grave con bajo, grande, oscuro y redondeado. Sesgan el juicio de timbre y de intensidad, así que el tratamiento visual modifica cómo se escucha la mezcla.</p>
+  <p><b>Bouba / kiki.</b> Köhler (1929); Ramachandran y Hubbard (2001). La asignación de nombres a las figuras es casi unánime entre culturas.</p>
+  <div class="src">Fuentes: <b>McGurk &amp; MacDonald (1976), Nature</b>; <b>Spence (2011)</b> sobre correspondencias intermodales.</div></div>
+</section>
+
+<!-- 4 VENTANA TEMPORAL -->
+<section class="slide" data-t="4 · Ventana temporal">
+  <div class="cols" style="grid-template-columns:.44fr .56fr;gap:58px;align-items:center">
+    <div>
+      <div class="num">Principio 4 de 8</div>
+      <h2 style="font-size:56px;line-height:.98;margin-top:16px">Ventana de<br>integración<br>temporal</h2>
+      <p class="lead" style="font-size:22px;margin-top:30px;max-width:28ch">Si los dos estímulos no caen dentro de un intervalo breve, no se unen: se perciben como dos eventos.</p>
+    </div>
+    <div>
+      <div class="dgm" data-dgm="ventana"></div>
+    </div>
+  </div>
+  <div class="nt" hidden><h4>Guión</h4>
+  <p><b>Los dos números.</b> El desfasaje se empieza a <i>detectar</i> alrededor de los 20 a 30 ms en eventos con transitorio marcado. La <i>unión</i> perceptual aguanta bastante más, hasta 100 o 200 ms, y varía mucho entre personas. Son cosas distintas y suelen confundirse.</p>
+  <p><b>Asimetría.</b> Se tolera mucho más que el sonido llegue después de la imagen que al revés: es lo que ocurre en el mundo físico, la luz llega antes que el sonido.</p>
+  <p><b>Por qué importa.</b> Es el único de los ocho principios que se puede violar por accidente. Si el desfasaje total supera la ventana, no hay unión, sin importar la calidad del material.</p>
+  <p>Insistir en la variabilidad: en cualquier sala hay gente que detecta 25 ms y gente que tolera 90. Se diseña para el umbral más exigente, no para el propio.</p>
+  <div class="src">Fuente: <b>Vroomen &amp; Keetels (2010), "Perception of intersensory synchrony: a tutorial review"</b>.</div></div>
+</section>
+
+<!-- 5 DESTINO COMÚN -->
+<section class="slide" data-t="5 · Destino común">
+  <div class="cols s" style="align-items:center">
+    <div>
+      <div class="num">Principio 5 de 8</div>
+      <h2 style="font-size:56px;line-height:.98;margin-top:16px">Ley del<br>destino común</h2>
+      <p class="lead" style="font-size:22px;margin-top:30px;max-width:30ch">Lo que se mueve junto se percibe como un solo cuerpo. Es más fuerte que el color, la forma o la proximidad.</p>
+    </div>
+    <div>
+      <div class="slot" style="aspect-ratio:auto;height:238px" data-video="media/AVANT.mp4"
+           data-label="Video 1 · grupo en sincronía" data-desc="AVANT"></div>
+      <div class="slot" style="aspect-ratio:auto;height:238px;margin-top:16px" data-video="media/KOREA.mp4"
+           data-label="Video 2 · grupo en sincronía" data-desc="KOREA"></div>
+    </div>
+  </div>
+  <div class="nt" hidden><h4>Guión</h4>
+  <p><b>El caso de los bailarines.</b> Varios cuerpos ejecutando el mismo movimiento al mismo tiempo dejan de percibirse como personas individuales y se leen como un solo cuerpo. No depende de que sean iguales, sino de que se muevan juntos.</p>
+  <p><b>Por qué importa.</b> En un sistema de muchos elementos, el grado de sincronía decide si se lee un cuerpo o elementos sueltos, y la transición entre los dos estados es abrupta. Aplicar variación aleatoria por elemento destruye el agrupamiento: si se busca variedad, conviene variar por subgrupos.</p>
+  <p>Cuando uno solo se sale de la sincronía, toda la atención va a ese. La ruptura es un recurso, no un error.</p>
+  <p>El mismo principio, sin coreografía: una bandada de estorninos se lee como una sola figura porque todos cambian de dirección juntos.</p>
+  <div class="src">Fuentes: <b>Wertheimer (1923)</b>, leyes de agrupamiento; <b>Reynolds (1987)</b> para la implementación.</div></div>
+</section>
+
+<!-- 6 ENTRAINMENT -->
+<section class="slide" data-t="6 · Entrainment rítmico">
+  <div class="cols s">
+    <div>
+      <div class="num">Principio 6 de 8</div>
+      <h2 style="margin-top:10px">Entrainment rítmico</h2>
+      <p class="lead" style="font-size:19.5px;margin-bottom:16px">Ante un estímulo periódico sostenido, la actividad neuronal se alinea en frecuencia y fase con ese pulso. Se mide con electroencefalografía.</p>
+      <ul class="pts">
+        <li style="padding:11px 0;font-size:15.5px"><strong>Inducción al ritmo.</strong> El sistema nervioso infiere un pulso regular isócrono incluso cuando no está explícito en el sonido (<em>beat induction</em>, Patel).</li>
+        <li style="padding:11px 0;font-size:15.5px"><strong>Acoplamiento cortical.</strong> Un pulso visual o sonoro periódico induce actividad cortical en esa misma frecuencia y en sus subdivisiones métricas.</li>
+        <li style="padding:11px 0;font-size:15.5px"><strong>Suma audiovisual.</strong> Un pulso auditivo y uno visual coincidentes producen un alineamiento más fuerte que cualquiera de los dos por separado.</li>
+      </ul>
+      <div class="warnbar" style="margin-top:14px;padding-top:11px;font-size:13.5px"><b>Seguridad</b>
+        No superar tres destellos por segundo a pantalla completa y evitar alternancias de rojo saturado (ITU-R BT.1702).</div>
+    </div>
+    <div>
+      <div class="slot r16" data-yt="s4nBevZJMvk" data-video="media/v1-06-ronan.mp4" data-start="20"
+           data-cues="20:Música,47:Cambio de tempo,68:Metrónomo"
+           data-label="Video · sincronización sensoriomotora"
+           data-desc="Ronan (Zalophus californianus) ajustando su fase motora cuando cambia el tempo del pulso externo."></div>
+      <div class="cap">UC Santa Cruz — <i>Beat keeping in a California sea lion</i> (Cook et al., 2013) · <a href="https://www.youtube.com/watch?v=s4nBevZJMvk" target="_blank">youtube.com ↗</a></div>
+      <div class="card" style="margin-top:18px"><h3>Especificidad biomusicológica</h3>
+        <p>Salvo casos puntuales en aves imitadoras vocales (<em>Snowball</em>) o entrenamiento específico (<em>Ronan</em>), el ser humano es el único primate que induce pulso y sincroniza espontáneamente.</p></div>
+    </div>
+  </div>
+  <div class="nt" hidden><h4>Guión</h4>
+  <p><b>Inducción del ritmo (Patel, Honing).</b> Escuchamos un pulso regular aunque el patrón sea sincopado y ese pulso no esté físicamente presente, igual que inferimos profundidad en una imagen plana. En humanos aparece ya en recién nacidos (Winkler et al., 2009); ningún otro primate evaluado baila ni ajusta su tempo espontáneamente con otros.</p>
+  <p><b>Medición EEG.</b> Nozaradan (2011) y Norcia (2015) midieron potenciales evocados de estado estacionario: el córtex bloquea su fase en la frecuencia exacta del estímulo y sus armónicos, y la combinación de audio + luz refuerza ese enganche.</p>
+  <div class="src">Fuentes: <b>Nozaradan et al. (2011)</b>; <b>Norcia et al. (2015)</b>; <b>Patel et al. (2008, 2009)</b>; <b>Cook et al. (2013)</b>; <b>ITU-R BT.1702</b>.</div></div>
+</section>
+
+<!-- 7 MASA CRÍTICA -->
+<section class="slide" data-t="7 · Masa crítica y arrastre">
+  <div class="cols s">
+    <div>
+      <div class="num">Principio 7 de 8</div>
+      <h2 style="margin-top:10px">Masa crítica y<br>arrastre colectivo</h2>
+      <p class="lead" style="font-size:19px;margin-bottom:16px">En un conjunto de osciladores acoplados, la sincronía no crece de forma gradual: irrumpe de golpe cuando el acoplamiento supera una <em>masa crítica</em>.</p>
+      <ul class="pts">
+        <li style="padding:11px 0;font-size:15.5px"><strong>Transición de fase (Kuramoto).</strong> Bajo el umbral crítico los ritmos individuales se cancelan; al cruzarlo, el pulso común gana fuerza y <em>arrastra</em> al resto a una sola fase.</li>
+        <li style="padding:11px 0;font-size:15.5px"><strong>Función evolutiva del arrastre.</strong> Para Joseph Jordania, evolucionamos para <em>dejarnos arrastrar</em> por el pulso grupal: atenuar miedo, dolor e individualidad en una identidad colectiva (<em>trance de batalla</em>).</li>
+        <li style="padding:11px 0;font-size:15.5px"><strong>La sala en vivo.</strong> El pulso audiovisual funciona como la base móvil que acopla al público: superada la masa crítica, el contagio pasa de sala a sala.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="slot r16" data-yt="5v5eBf2KwF8" data-video="media/v1-06-entrainment.mp4"
+           data-cues="10:Caos,90:Masa crítica,150:Último rebelde,195:Unísono"
+           data-label="Video · 32 metrónomos acoplados"
+           data-desc="Arrancan en fases azarosas sobre una base móvil; al cruzar la masa crítica, el movimiento compartido arrastra a los 32 a una sola fase."></div>
+      <div class="cap">Ikeguchi Lab — <i>32 Metronome Synchronization</i> · transición de caos a fase única · <a href="https://www.youtube.com/watch?v=5v5eBf2KwF8" target="_blank">youtube.com ↗</a></div>
+      <div class="card acc" style="margin-top:18px"><h3>De ver un cuerpo a ser un cuerpo</h3>
+        <p>Del <em>entrainment</em> individual al colectivo: cuando la pista cruza la masa crítica y entra en fase, toda la audiencia late y anticipa como un solo organismo.</p></div>
+    </div>
+  </div>
+  <div class="nt" hidden><h4>Guión</h4>
+  <p><b>1. Física de la masa crítica (Huygens, Kuramoto, Strogatz).</b> Los 32 metrónomos arrancan en caos total sobre una tabla apoyada en rodillos. Al principio sus fuerzas se anulan. Cuando un grupo entra en fase por azar y supera la <i>masa crítica</i> (~1:30), la tabla empieza a oscilar y <i>arrastra</i> incluso al último metrónomo que iba a contratiempo (~2:30–3:15). En humanos se midió exactamente igual en la apertura del Millennium Bridge de Londres (Strogatz et al., <i>Nature</i>, 2005): con menos de 160 peatones el puente estaba quieto; al pasar ~165, una mínima oscilación arrastró el paso de toda la multitud. Lo mismo ocurre cuando el aplauso caótico de un teatro salta de golpe a un aplauso sincronizado (Néda et al., 2000).</p>
+  <p><b>2. Hipótesis evolutiva de "ser arrastrado" (Joseph Jordania, 2011).</b> En <i>Why Do People Sing?</i> (citado en <i>Entrainment — biomusicología</i>), Jordania plantea que esta capacidad humana de ser arrastrado por un ritmo externo fue seleccionada al bajar de los árboles a la sabana abierta frente a grandes depredadores africanos. Un homínido aislado no sobrevivía: el canto coral y el pulso corporal permitían cruzar rápido esa masa crítica grupal hacia un estado alterado compartido (<i>trance de batalla</i>), donde desaparecen el miedo y el cálculo egoísta y emerge una <b>identidad colectiva</b> capaz de defenderse como un solo organismo (convergente con Merker, 2000; Hagen &amp; Bryant, 2003; Collins, 2013).</p>
+  <p><b>3. Rigor en vivo.</b> Separar los dos planos fortalece el argumento: la transición abrupta por masa crítica es física demostrada en osciladores y multitudes; el trance de batalla de Jordania es una hipótesis evolutiva sobre por qué nuestro sistema nervioso trae ese acoplamiento de fábrica.</p>
+  <div class="src">Fuentes: <b>Kuramoto (1975)</b>; <b>Strogatz et al. (2005), Nature</b>; <b>Néda et al. (2000), Nature</b>; <b>Joseph Jordania, Why Do People Sing? (2011)</b>; <b>Hagen &amp; Bryant (2003)</b>.</div></div>
+</section>
+
+<!-- CASO MIT 40 HZ ALZHEIMER -->
+<section class="slide" data-t="MIT · Luz pulsada 40 Hz y Alzheimer">
+  <div class="cols s">
+    <div>
+      <div class="num">Caso clínico · MIT Picower Institute</div>
+      <h2 style="margin-top:10px">Luz pulsada a 40 Hz<br>y Alzheimer</h2>
+      <p class="lead" style="font-size:19px;margin-bottom:16px">El laboratorio de Li-Huei Tsai (MIT) demostró que el <em>entrainment</em> audiovisual modifica procesos celulares e inmunológicos del cerebro.</p>
+      <ul class="pts">
+        <li style="padding:11px 0;font-size:15.5px"><strong>Protocolo GENUS (40 Hz).</strong> En el Alzheimer decaen las ondas gamma (~40 Hz). Luz y sonido pulsados juntos a 40 Hz re-sincronizan corteza visual, auditiva, hipocampo y prefrontal.</li>
+        <li style="padding:11px 0;font-size:15.5px"><strong>Luz roja / láser NIR pulsado.</strong> Al pulsar luz roja o láser infrarrojo cercano (660–810 nm) a 40 Hz, se suma penetración transcraneal y activación mitocondrial al arrastre gamma.</li>
+        <li style="padding:11px 0;font-size:15.5px"><strong>Limpieza neuroinmune.</strong> El ritmo de 40 Hz recluta a la <em>microglía</em> y la vasculatura para barrer placas de beta-amiloide y proteína tau, reduciendo la atrofia cerebral.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="slot r16" data-yt="2W4ZdXOSXiI" data-video="media/v1-06b-mit-genus.mp4"
+           data-cues="54:Placas y Tau,82:Audio + Luz 40 Hz,108:Microglía,165:Sincronía global"
+           data-label="Video · MIT Picower Institute (GENUS)"
+           data-desc="Estimulación sensorial auditiva y visual a 40 Hz y respuesta de la microglía frente a placas amiloides."></div>
+      <div class="cap">MIT Picower Institute — <i>GENUS: Sensory stimulation at 40 Hz to combat Alzheimer&rsquo;s</i> · <a href="https://www.youtube.com/watch?v=2W4ZdXOSXiI" target="_blank">youtube.com ↗</a></div>
+      <div class="card acc" style="margin-top:18px"><h3>Implicación directa</h3>
+        <p>El <em>entrainment</em> no es una metáfora estética: variar la frecuencia temporal de un pulso luminoso y sonoro sincronizado reorganiza físicamente la fisiología cerebral.</p></div>
+    </div>
+  </div>
+  <div class="nt" hidden><h4>Guión</h4>
+  <p><b>El hallazgo del MIT (Tsai, 2016–2024).</b> Iaccarino et al. (<i>Nature</i>, 2016) descubrieron que exponer el cerebro a luz parpadeando exactamente a 40 Hz restaura oscilaciones gamma y activa la microglía (las células inmunes que fagocitan desechos tóxicos). En 2019 (Martorell et al., <i>Cell</i>) probaron que al combinar <b>luz a 40 Hz + sonido a 40 Hz</b> el efecto deja de ser sólo visual y alcanza el hipocampo y la corteza prefrontal (ver minuto 2:45 del video).</p>
+  <p><b>Luz roja y láser infrarrojo cercano (Fotobiomodulación a 40 Hz).</b> Conviene distinguir dos mecanismos físicos que confluyen en investigación (Michael Hamblin en Harvard-MIT HST; sistemas transcraneales de 810 nm como Vielight Neuro Gamma): por un lado, la <b>longitud de onda roja / láser NIR (630–810 nm)</b> atraviesa tejido craneal y estimula la citocromo c oxidasa en las mitocondrias (más ATP, flujo sanguíneo y menor inflamación); por otro, <b>pulsar ese haz a 40 Hz</b> acopla las redes neuronales en banda gamma. Uno aporta energía celular; el otro, sincronía temporal.</p>
+  <p><b>Estado actual.</b> Ensayos clínicos humanos de fase II (MIT / Cognito Therapeutics) mostraron seguridad, preservación de sustancia blanca y menor deterioro funcional; actualmente está en ensayos de fase III a gran escala.</p>
+  <div class="src">Fuentes: <b>Iaccarino et al. (2016), Nature</b>; <b>Martorell et al. (2019), Cell</b> (Li-Huei Tsai, MIT); <b>Hamblin (2016, 2019), Photobiomodulation for Alzheimer&rsquo;s Disease</b> (Harvard-MIT HST).</div></div>
+</section>
+
+<!-- 8 PREDICCIÓN -->
+<section class="slide compact" data-t="8 · Predicción y recompensa">
+  <div class="num">Principio 8 de 8</div>
+  <h2 style="font-size:66px;line-height:.96;letter-spacing:-.042em;margin-top:12px">Predicción sensorial<br>y recompensa</h2>
+  <div class="dgm" style="margin-top:26px" data-dgm="expectativa"></div>
+  <div class="nt" hidden><h4>Guión</h4>
+  <p>El sistema nervioso anticipa cuándo va a ocurrir el próximo evento. La curva es la expectativa acumulada por el patrón previo: llega a su máximo justo en el punto previsto y cae rápido después.</p>
+  <p><b>Mecanismo.</b> El efecto depende de dónde cae el evento sobre esa curva. En el máximo hay confirmación; antes o después, la expectativa todavía no llegó o ya se desarmó, y el mismo evento produce mucho menos.</p>
+  <p><b>Por qué importa.</b> Un evento audiovisual grande depende del material que lo precede. Sin patrón instalado no hay curva: el evento se lee como cambio arbitrario.</p>
+  <p><b>Evidencia.</b> Salimpoor et al. (2011) midieron liberación de dopamina en dos momentos: durante la anticipación y en el pico. La anticipación es parte del efecto, no su preámbulo. El modelo ITPRA de Huron separa las dos respuestas y permite diseñarlas por separado.</p>
+  <div class="src">Fuentes: <b>David Huron, Sweet Anticipation (2006)</b>; <b>Salimpoor et al. (2011), Nature Neuroscience</b>.</div></div>
+</section>
+
+<!-- SÍNTESIS -->
+<section class="slide" data-t="Video">
+  <div class="cols" style="grid-template-columns:.53fr .47fr;gap:58px;align-items:center">
+    <div>
+      <p class="quote" style="font-size:31px;line-height:1.26">Nuestro instinto es ver la constante entropía y caos del universo hasta llegar a la muerte. Y por eso toda armonía, estructura y equilibrio que anticipa el futuro, es una revelación divina.</p>
+    </div>
+    <div>
+      <div class="slot r16" data-video="media/bronie.mp4" data-label="Video" data-desc="bronie"></div>
+    </div>
+  </div>
+  <div class="nt" hidden><h4>Síntesis de los ocho principios</h4>
+  <p><b>Síncresis</b> — la coincidencia temporal produce atribución causal; el sonido define el material percibido de la imagen.</p>
+  <p><b>Efecto de ventrílocuo</b> — la posición visual captura la localización del sonido; la posición en pantalla reasigna el espacio sonoro.</p>
+  <p><b>Efecto McGurk e influencia visual</b> — forma y color sesgan el juicio de timbre; el tratamiento visual modifica cómo se escucha.</p>
+  <p><b>Ventana de integración temporal</b> — la unión requiere coincidencia dentro de un intervalo; es el único principio que se viola por accidente.</p>
+  <p><b>Destino común</b> — lo que se mueve junto se percibe como una unidad; la sincronía decide si hay un cuerpo o elementos sueltos.</p>
+  <p><b>Entrainment rítmico (y evidencia MIT 40 Hz)</b> — la actividad neuronal se alinea en frecuencia y fase con el pulso audiovisual, modificando incluso procesos celulares.</p>
+  <p><b>Masa crítica y arrastre colectivo</b> — superado un umbral de acoplamiento, el pulso común arrastra al grupo hacia una sola fase e identidad colectiva.</p>
+  <p><b>Predicción y recompensa</b> — el efecto depende de dónde cae el evento sobre la curva de expectativa compartida.</p></div>
+</section>
+<!-- ============ PARTE 2 ============ -->
+<section class="slide" data-sec="Animación" data-t="Bar sheets y click track">
+  <div class="cols s">
+    <div>
+      <div class="num">Caso 1</div>
+      <h2 style="margin-top:10px">Bar sheets<br>y click track</h2>
+      <p class="lead">En los cortos de Warner Bros. dirigidos por Chuck Jones con música de Carl Stalling, imagen y música se planificaban sobre una misma grilla numérica antes de dibujar.</p>
+      <ul class="pts">
+        <li><strong>Bar sheet.</strong> Hoja donde cada compás musical se corresponde con una cantidad exacta de fotogramas, junto con las acciones previstas para cada tiempo.</li>
+        <li><strong>Click track.</strong> Pista de metrónomo grabada que permitía a la orquesta tocar exactamente al tempo con el que se había calculado la animación.</li>
+        <li><strong>Consecuencia.</strong> Los acentos musicales y los acentos visuales caían en fotogramas determinados de antemano, con precisión de un cuadro.</li>
+      </ul>
+      <div class="card acc" style="margin-top:6px"><h3>La aritmética</h3>
+        <p>A 24 fotogramas por segundo y 120 pulsos por minuto, una negra dura medio segundo: exactamente 12 fotogramas. Los tempos se elegían de modo que dieran cantidades enteras de cuadros.</p></div>
+    </div>
+    <div>
+      <div class="slot r16" data-ia="a-corny-concerto-1943_202304" data-video="media/v2-01-looney.mp4"
+           data-label="Video · A Corny Concerto (1943)"
+           data-desc="Clampett y Stalling sobre valses de Strauss. Toda la acción está construida sobre la métrica de la música."></div>
+      <div class="cap">Warner Bros., 1943 · dominio público · <a href="https://archive.org/details/a-corny-concerto-1943_202304" target="_blank">archive.org ↗</a></div>
+      <div class="slot" style="margin-top:18px;aspect-ratio:1200/693;background-size:contain;background-repeat:no-repeat;background-position:center"
+           data-media="media/p2-01-barsheet.jpg"
+           data-label="Imagen · bar sheet de Chuck Jones" data-desc=""></div>
+      <div class="cap">Bar sheet original de Chuck Jones: acción, diálogo, efectos y música sobre la misma grilla de compases · <i>Format Films</i></div>
+    </div>
+  </div>
+  <div class="nt" hidden><h4>Guión</h4>
+  <p>Carl Stalling venía de acompañar cine mudo en vivo al órgano, es decir que ya trabajaba sincronizando música con imagen en tiempo real. Ese origen explica su manera de pensar la partitura como una grilla.</p>
+  <p>Equivalencia actual: la bar sheet cumple la misma función que un timeline con marcadores en un DAW o un reloj MIDI compartido entre software de audio y de video.</p>
+  <div class="src">Material recomendado: cortos de <b>Road Runner</b> y <b>Rabbit Fire</b>; el documental <b>The Boys from Termite Terrace</b>.</div></div>
+</section>
+
+<section class="slide" data-t="Akira · prescoring">
+  <div class="cols" style="grid-template-columns:.36fr .64fr;gap:56px;align-items:center">
+    <div class="titleblock">
+      <div class="t1">AKIRA</div>
+      <div class="t2">Prescoring</div>
+    </div>
+    <div>
+      <div class="slot r16" data-video="media/akira.mp4" data-yt="nA8KmHC2Z-g"
+           data-label="Video · Akira" data-desc="akira"></div>
+    </div>
+  </div>
+  <div class="nt" hidden><h4>Guión</h4>
+  <p>La práctica habitual en la industria del anime era animar primero y grabar las voces después. En Akira (1988) Otomo invirtió ese orden: los actores se grabaron antes de animar y los animadores trabajaron sobre esas grabaciones.</p>
+  <p>La banda de Geinoh Yamashirogumi se desarrolló desde etapas tempranas de la producción, no como capa final.</p>
+  <p>Principio general: cuando el sonido se produce primero, contiene información precisa sobre el evento — ataque, duración, intensidad — y la imagen puede derivarse de ahí. En el orden inverso, esa información hay que inventarla.</p>
+  <p>Aplicación en vivo: analizar el material sonoro y anotar sus eventos antes de abrir el software de visuales.</p></div>
+</section>
+
+<section class="slide" data-t="O'Reilly · coherencia">
+  <div class="cols" style="grid-template-columns:.55fr .45fr;gap:56px;align-items:center">
+    <div>
+      <p class="quote">Lo que sostiene la credibilidad de un mundo animado no es el realismo sino <b>la consistencia interna</b> de sus reglas.</p>
+      <div class="srcline" style="margin-top:40px;border-top:1px solid var(--rule);padding-top:20px">
+        <div class="a">Basic Animation Aesthetics</div>
+        <div class="b">David O&rsquo;Reilly · 2009</div>
+      </div>
+    </div>
+    <div>
+      <div class="slot r16" data-video="media/oreily.mp4" data-yt="iS-_lggR9po"
+           data-label="Video · David O&rsquo;Reilly" data-desc="oreily"></div>
+    </div>
+  </div>
+  <div class="nt" hidden><h4>Guión</h4>
+  <p>Cada decisión —cadencia de animación, tratamiento de la luz, comportamiento físico— establece una regla que el espectador registra y espera que se mantenga. Las inconsistencias se perciben como errores aunque no se puedan nombrar.</p>
+  <p>Es el correlato estético de la síncresis: el sonido indica de qué material está hecho el objeto y el tratamiento visual tiene que ser compatible con esa indicación.</p>
+  <p>Preguntas operativas: ¿hay gravedad en este mundo? ¿los objetos tienen masa? ¿a qué cadencia se mueven las cosas? ¿la cámara existe como objeto físico?</p>
+  <div class="src">Fuente: <b>David O&rsquo;Reilly, Basic Animation Aesthetics (2009)</b>. Ensayo corto y de acceso libre.</div></div>
+</section>
+
+<section class="slide compact" data-sec="Técnica" data-t="Limitaciones del análisis de volumen">
+  <div class="kicker">Punto de partida</div>
+  <h2 style="font-size:34px">Limitaciones del análisis de volumen</h2>
+  <div class="cols" style="grid-template-columns:1fr 1fr;gap:44px;margin-top:24px">
+    <div>
+      <p class="lead" style="font-size:18px">Conectar el valor eficaz (RMS) del máster a un parámetro visual es la forma más simple de vinculación. Tiene cuatro limitaciones estructurales.</p>
+      <ul class="pts">
+        <li><strong>Una sola dimensión.</strong> Un valor que resume toda la mezcla no distingue entre instrumentos ni entre registros.</li>
+        <li><strong>Sin memoria.</strong> Cada cuadro se calcula de forma independiente, de modo que no hay inercia ni continuidad entre valores sucesivos.</li>
+        <li><strong>Sin dirección.</strong> Un ascenso y un descenso del mismo tamaño producen el mismo desplazamiento del parámetro, aunque perceptualmente sean eventos opuestos.</li>
+        <li><strong>Sin jerarquía.</strong> Todos los elementos de la mezcla contribuyen al mismo número, incluido el ruido de sala.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="card"><h3>Dónde sí funciona</h3><p>El análisis de nivel es adecuado para parámetros lentos y de fondo: intensidad general de la escena, densidad de niebla, temperatura de color. El problema aparece cuando se usa para representar eventos discretos.</p></div>
+      <div class="card acc" style="margin-top:22px"><h3>Alternativa, en tres pasos</h3>
+        <p><strong>1.</strong> Separar la fuente: usar un stem o una señal MIDI en lugar del máster.</p>
+        <p><strong>2.</strong> Convertir el flujo continuo en eventos discretos mediante umbral y período refractario.</p>
+        <p><strong>3.</strong> Asignar a cada evento una envolvente con una curva definida, en lugar de un valor instantáneo.</p></div>
+    </div>
+  </div>
+  <div class="nt" hidden><h4>Guión</h4><p>Conviene aclarar que la crítica no es al análisis de audio sino a su uso para representar eventos. Es la distinción entre medir un nivel y detectar un ataque.</p></div>
+</section>
+
+<section class="slide compact" data-t="Comparación · RMS y envolvente">
+  <div class="kicker">Comparación</div>
+  <h2 style="font-size:34px">La misma fuente, dos criterios</h2>
+  <div class="demo" data-demo="vumeter" style="margin-top:18px">
+    <div class="head"><span class="t">A · RMS del máster &nbsp;&nbsp;/&nbsp;&nbsp; B · umbral y valor sostenido</span><span class="h">fuente de audio idéntica</span></div>
+    <canvas class="cv" data-h="330"></canvas>
+    <div class="ctrls">
+      <button class="btn big" data-a="toggle">Reproducir</button>
+      <button class="btn" data-a="only-a">Sólo A</button>
+      <button class="btn" data-a="only-b">Sólo B</button>
+      <button class="btn on" data-a="both">Los dos</button>
+    </div>
+    <div class="readout" data-r>A escala el objeto según el nivel general, cuadro a cuadro. B detecta el ataque del bombo con un umbral adaptativo y fija un tamaño nuevo, que se mantiene sin cambios hasta el evento siguiente.</div>
+  </div>
+  <div class="nt" hidden><h4>Cómo correrlo</h4><p>Reproducir con los dos visibles durante unos veinte segundos antes de comentar. Después aislar A y luego B. La diferencia de implementación son pocas líneas de código; conviene decirlo para que no se lea como un problema de herramientas.</p></div>
+</section>
+
+<section class="slide compact" data-t="Curvas de interpolación">
+  <div class="kicker">Técnica</div>
+  <h2 style="font-size:34px">Envolventes y curvas de interpolación</h2>
+  <div class="cols w" style="margin-top:20px">
+    <div class="demo" data-demo="easing">
+      <div class="head"><span class="t">Envolvente aplicada a un parámetro visual</span><span class="h">espacio: disparar</span></div>
+      <canvas class="cv" data-h="250"></canvas>
+      <div class="ctrls">
+        <button class="btn on" data-e="linear">Lineal</button>
+        <button class="btn" data-e="expo">Exponencial</button>
+        <button class="btn" data-e="elastic">Elástica</button>
+        <button class="btn" data-e="bounce">Rebote</button>
+        <button class="btn" data-e="back">Back</button>
+      </div>
+      <div class="ctrls">
+        <span class="modelbl">Aplicar a</span>
+        <button class="btn on" data-mode="scale">Escala</button>
+        <button class="btn" data-mode="posy">Posición vertical</button>
+        <button class="btn" data-mode="posx">Posición horizontal</button>
+      </div>
+      <div class="ctrls">
+        <div class="sl"><label>Ataque <b data-v="a">10 ms</b></label><input type="range" data-c="a" min="0" max="400" value="10"></div>
+        <div class="sl"><label>Liberación <b data-v="r">600 ms</b></label><input type="range" data-c="r" min="60" max="2000" value="600"></div>
+        <button class="btn big p2" data-a="fire">Disparar</button>
+      </div>
+      <div class="readout" data-r>El tiempo de ataque determina la brusquedad del evento; el tiempo y la forma de la liberación determinan el peso aparente del objeto.</div>
+    </div>
+    <div>
+      <ul class="pts">
+        <li>La interpolación lineal no aparece en el movimiento de objetos físicos: la energía no se disipa a velocidad constante.</li>
+        <li>En diseño de interfaces se usan curvas de aceleración y desaceleración por la misma razón, y el vocabulario es equivalente al de una envolvente ADSR.</li>
+        <li>Un mismo disparo con dos curvas distintas produce dos lecturas distintas del mismo evento.</li>
+      </ul>
+      <div class="card acc" style="margin-top:6px"><h3>Punto de partida habitual</h3>
+        <p>Ataque de 0 a 30 ms y liberación de 300 a 1200 ms con curva descendente. Es la forma general de los eventos percusivos: la energía entra de golpe y se disipa progresivamente.</p></div>
+    </div>
+  </div>
+  <div class="nt" hidden><h4>Guión</h4><p>Comparar lineal y exponencial con el mismo tiempo de ataque suele ser el momento más claro del bloque para el público de diseño. Señalar que ADSR y easing describen lo mismo con vocabularios de disciplinas distintas.</p>
+  <div class="src">Referencia: <b>easings.net</b> para el catálogo de curvas; <b>Thomas &amp; Johnston, The Illusion of Life</b> para los principios de aceleración y anticipación.</div></div>
+</section>
+
+<section class="slide compact" data-t="Estructura de un evento">
+  <div class="kicker">Técnica</div>
+  <h2 style="font-size:34px">Estructura de un evento visual</h2>
+  <div class="cols" style="grid-template-columns:repeat(4,1fr);gap:30px;margin-top:34px">
+    <div class="card"><h3>1 — Anticipación</h3><p>Un cambio previo al evento: contracción, oscurecimiento, reducción de actividad. Sin fase previa, el evento se percibe como aparición y no como consecuencia.</p></div>
+    <div class="card"><h3>2 — Impacto</h3><p>Ataque de 0 a 30 ms. Un sobrepaso del valor final, aunque sea breve, es lo que se lee como intensidad.</p></div>
+    <div class="card"><h3>3 — Asentamiento</h3><p>Retorno al estado de reposo con una curva descendente. Su duración y su forma determinan la masa aparente del objeto.</p></div>
+    <div class="card"><h3>4 — Residuo</h3><p>Elementos que permanecen después del evento: partículas, estelas, variación de color. Indican que el evento tuvo consecuencias sobre el sistema.</p></div>
+  </div>
+  <div style="margin-top:38px;border-top:1px solid var(--rule);padding-top:16px" class="small">
+    Las cuatro fases se corresponden con los principios de la parte 1: anticipación con predicción, impacto con síncresis, asentamiento con coherencia de material, residuo con memoria del evento.
+  </div>
+  <div class="nt" hidden><h4>Guión</h4><p>Es el slide que conecta las tres partes. Conviene volver a nombrar los principios explícitamente al recorrerlo.</p></div>
+</section>
+
+<section class="slide compact" data-t="Señales">
+  <h2 class="xl">Señales</h2>
+  <div class="dgm" style="margin-top:34px" data-dgm="ruteo"></div>
+  <div class="nt" hidden><h4>Guión</h4>
+  <p>Dos caminos. Con MIDI u OSC el evento se envía ya definido: qué instrumento, en qué momento, con qué intensidad; no hay nada que detectar. Con audio llega la señal y el programa de video tiene que analizarla para deducir dónde están los eventos: funciona con cualquier fuente, incluso ajena, pero no distingue instrumentos si llega mezclada.</p>
+  <p>Camino intermedio: enviar stems separados — audio, pero una señal por grupo de instrumentos.</p></div>
+</section>
+<div id="word"><b>BICICLETA</b><div class="h">1 · bicicleta &nbsp;·&nbsp; 2 · alquiler &nbsp;·&nbsp; P · audio &nbsp;·&nbsp; Esc · salir</div></div>
+</div></div>
+<div id="hud"><i></i></div>
+<div id="counter">1 / 1</div>
+<div id="toast"></div>
+<div id="notes"><h4>Notas</h4><div id="notesbody"></div></div>
+<div id="index"><h4>Índice — clic para ir</h4><div class="cols3" id="indexbody"></div></div>
+<div id="audiogate"><div class="t">Sincronía audiovisual</div>
+  <div class="s">Clic para habilitar el audio</div></div>
+
+<script src="media/hls.min.js"></script>
+<script>
+/* ==================== ESCENARIO Y NAVEGACIÓN ==================== */
+const stage = document.getElementById('stage');
+const slides = [...document.querySelectorAll('.slide')];
+let cur = 0;
+
+/* ---------- palabra a pantalla completa + audio del demo McGurk ---------- */
+const wordOv = document.getElementById('word');
+const wordTx = wordOv.querySelector('b');
+let _bici = null;
+function biciAudio(){
+  if(!_bici){
+    _bici = new Audio('PADRINO.mp3'); _bici.loop=false; _bici.preload='auto';
+    _bici.addEventListener('error',()=>{ if(!_bici.dataset.fb){ _bici.dataset.fb='1'; _bici.src='bicicleta.mp3'; } });
+  }
+  return _bici;
+}
+function playBici(){ const a=biciAudio(); try{ a.pause(); a.currentTime=0; }catch(e){} 
+  const pr=a.play(); if(pr&&pr.catch) pr.catch(()=>toast('No encuentro PADRINO.mp3 ni bicicleta.mp3')); }
+function showWord(w){ wordTx.textContent=w; wordOv.classList.add('show'); }
+function hideWord(){ wordOv.classList.remove('show'); }
+wordOv.addEventListener('click', hideWord);
+document.querySelectorAll('[data-word]').forEach(b=>b.onclick=()=>showWord(b.dataset.word));
+document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>playBici());
+
+function fit(){
+  const s = Math.min(innerWidth/1280, innerHeight/720);
+  stage.style.transform = `translate(-50%,-50%) scale(${s})`;
+}
+addEventListener('resize', fit); fit();
+
+function toast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._q); t._q=setTimeout(()=>t.classList.remove('show'),1400);
+}
+
+const demoRegistry = {};   // nombre -> {init, stop}
+const liveDemos = [];
+
+function go(n){
+  n = Math.max(0, Math.min(slides.length-1, n));
+  if(n===cur && slides[cur].classList.contains('active')) return;
+  // apagar demos del slide saliente
+  while(liveDemos.length){ const d=liveDemos.pop(); try{ d.stop&&d.stop(); }catch(e){} }
+  hideWord(); try{ if(_bici) _bici.pause(); }catch(e){}
+  try{ pauseVideos(slides[cur]); }catch(e){}
+  slides[cur].classList.remove('active');
+  cur = n;
+  slides[cur].classList.add('active');
+  document.querySelector('#hud i').style.width = ((cur+1)/slides.length*100)+'%';
+  document.getElementById('counter').textContent = (cur+1)+' / '+slides.length;
+  // notas
+  const nt = slides[cur].querySelector('.nt');
+  document.getElementById('notesbody').innerHTML = nt ? nt.innerHTML : '<p style="color:#5c5c6a">Sin notas para este slide.</p>';
+  // demos del slide entrante
+  slides[cur].querySelectorAll('[data-demo]').forEach(el=>{
+    const f = demoRegistry[el.dataset.demo];
+    if(f){ const inst = f(el); if(inst) liveDemos.push(inst); }
+  });
+  // índice
+  [...document.querySelectorAll('#index .it')].forEach((it,i)=>it.classList.toggle('cur', i===cur));
+  location.hash = 's'+(cur+1);
+}
+
+let activeVid = null;
+function fmtTime(s){
+  if(!isFinite(s)||s<0) s=0;
+  const m=Math.floor(s/60), sec=Math.floor(s%60);
+  return m+':'+(sec<10?'0':'')+sec;
+}
+function slideVideo(){
+  const vs=[...slides[cur].querySelectorAll('video')].filter(x=>x.style.display!=='none');
+  if(!vs.length) return null;
+  if(activeVid && vs.includes(activeVid)) return activeVid;
+  return vs.find(x=>!x.paused) || vs[0];
+}
+function seekVideoTo(v, sec, autoPlay){
+  if(!v) return;
+  activeVid = v;
+  const apply=()=>{
+    const d = isFinite(v.duration)&&v.duration>0 ? v.duration : 1e9;
+    try{ v.currentTime = Math.max(0, Math.min(d, sec)); }catch(e){}
+    if(autoPlay && v.paused) v.play().catch(()=>{});
+  };
+  if(v.readyState>=1) apply();
+  else { v.addEventListener('loadedmetadata', apply, {once:true}); if(!v._hls) v.load(); }
+}
+function skipVideo(v, delta){
+  if(!v) return;
+  seekVideoTo(v, (v.currentTime||0)+delta, false);
+}
+
+addEventListener('keydown', e=>{
+  const k=e.key;
+  /* demo McGurk: 1 y 2 muestran la palabra, P reproduce el audio */
+  const wOn = wordOv.classList.contains('show');
+  const mcg = slides[cur] && slides[cur].dataset.t === '3 · Efecto McGurk';
+  if(mcg || wOn){
+    if(k==='1' && !e.altKey){ e.preventDefault(); showWord('BICICLETA'); return; }
+    if(k==='2' && !e.altKey){ e.preventDefault(); showWord('ALQUILER'); return; }
+    if(k==='p' || k==='P'){ e.preventDefault(); playBici(); return; }
+    if(wOn && (k==='Escape'||k===' '||k==='Enter'||k==='ArrowRight'||k==='ArrowLeft')){
+      e.preventDefault(); hideWord(); return; }
+  }
+  const sv = slideVideo();
+  if(sv){
+    if(k===' '){ e.preventDefault(); activeVid=sv; sv.paused?sv.play():sv.pause(); return; }
+    if((k==='ArrowRight' && e.shiftKey) || k==='l' || k==='L'){ e.preventDefault(); skipVideo(sv, 10); return; }
+    if((k==='ArrowLeft' && e.shiftKey) || k==='j' || k==='J'){ e.preventDefault(); skipVideo(sv, -10); return; }
+    if(k==='.'){ e.preventDefault(); skipVideo(sv, 5); return; }
+    if(k===','){ e.preventDefault(); skipVideo(sv, -5); return; }
+  }
+  if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='Enter'){ e.preventDefault(); go(cur+1); }
+  else if(k==='ArrowLeft'||k==='PageUp'){ e.preventDefault(); go(cur-1); }
+  else if(k==='Home'){ go(0); } else if(k==='End'){ go(slides.length-1); }
+  else if(k==='n'||k==='N'){ document.getElementById('notes').classList.toggle('show'); }
+  else if(k==='o'||k==='O'){ document.getElementById('index').classList.toggle('show'); }
+  else if(k==='f'||k==='F'){ if(!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+  else if(k==='Escape'){ document.getElementById('index').classList.remove('show'); document.getElementById('notes').classList.remove('show'); }
+  else if(k>='1'&&k<='9'&&e.altKey){ go(parseInt(k)-1); }
+});
+
+/* ==================== ÍNDICE ==================== */
+(function(){
+  const body = document.getElementById('indexbody');
+  let sec='';
+  slides.forEach((s,i)=>{
+    if(s.dataset.sec && s.dataset.sec!==sec){ sec=s.dataset.sec;
+      const h=document.createElement('h4'); h.textContent=sec; h.style.breakInside='avoid'; body.appendChild(h); }
+    const d=document.createElement('div'); d.className='it';
+    d.innerHTML='<span>'+(i+1)+'</span>'+(s.dataset.t||'—');
+    d.onclick=()=>{ go(i); document.getElementById('index').classList.remove('show'); };
+    body.appendChild(d);
+  });
+})();
+
+/* ==================== SLOTS: LOCAL, YOUTUBE, ARCHIVE.ORG, REMOTO ==================== */
+document.querySelectorAll('.slot').forEach(sl=>{
+  const locImg=sl.dataset.media||'', locVid=sl.dataset.video||'', locHls=sl.dataset.hls||'',
+        yt=sl.dataset.yt||'', ia=sl.dataset.ia||'', rimg=sl.dataset.img||'',
+        st=parseInt(sl.dataset.start||'0',10);
+  const lbl=document.createElement('div'); lbl.className='lbl';
+  lbl.innerHTML='<b>'+(sl.dataset.label||'Material')+'</b>'
+    +(sl.dataset.desc?'<span>'+sl.dataset.desc+'</span>':'')
+    +((locImg||locVid)?'<code>'+(locImg||locVid)+'</code>':'');
+  sl.appendChild(lbl);
+
+  const done=()=>{ sl.classList.add('filled'); lbl.style.display='none'; };
+  function mountImg(src){ sl.style.backgroundImage='url("'+src+'")'; done(); }
+  function mountLocalVideo(src){
+    const v=document.createElement('video');
+    const en=parseFloat(sl.dataset.end||'0');
+    v.controls=false; v.playsInline=true; v.preload='metadata'; v.width=1280; v.height=720;
+    if(src.endsWith('.m3u8') && window.Hls && Hls.isSupported()){
+      const hls=new Hls({autoStartLoad:true});
+      hls.loadSource(src); hls.attachMedia(v); v._hls=hls;
+    }else{
+      v.src=src;
+    }
+    v.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;cursor:pointer';
+    sl.appendChild(v);
+
+    const vp=document.createElement('div'); vp.className='play vplay'; sl.appendChild(vp);
+
+    /* Botones de salto directo a momentos clave (data-cues="seg:Etiqueta,...") */
+    const cuesRaw=(sl.dataset.cues||'').split(',').map(s=>s.trim()).filter(Boolean).map(s=>{
+      const ix=s.indexOf(':'); return ix>0?{t:parseFloat(s.slice(0,ix)),l:s.slice(ix+1)}:null;
+    }).filter(Boolean);
+    if(cuesRaw.length){
+      const cb=document.createElement('div'); cb.className='vcues';
+      cuesRaw.forEach(c=>{
+        const b=document.createElement('button'); b.type='button'; b.className='vcue';
+        b.textContent=fmtTime(c.t)+' · '+c.l;
+        b.onclick=ev=>{ ev.stopPropagation(); seekVideoTo(v, c.t, true); };
+        cb.appendChild(b);
+      });
+      sl.appendChild(cb);
+    }
+
+    const bar=document.createElement('div'); bar.className='vbar';
+    bar.onclick=ev=>ev.stopPropagation();
+    const bPlay=document.createElement('button'); bPlay.type='button'; bPlay.className='vb'; bPlay.textContent='▶';
+    const bBack=document.createElement('button'); bBack.type='button'; bBack.className='vb'; bBack.textContent='−10s'; bBack.title='Retroceder 10 s (J o Shift+←)';
+    const bFwd=document.createElement('button'); bFwd.type='button'; bFwd.className='vb'; bFwd.textContent='+10s'; bFwd.title='Adelantar 10 s (L o Shift+→)';
+    const seek=document.createElement('div'); seek.className='vseek';
+    const trk=document.createElement('div'); trk.className='vtrk';
+    const fill=document.createElement('div'); fill.className='vfill';
+    const dot=document.createElement('div'); dot.className='vdot';
+    trk.appendChild(fill); trk.appendChild(dot); seek.appendChild(trk);
+    const tm=document.createElement('div'); tm.className='vtime'; tm.textContent='0:00 / 0:00';
+    const bMute=document.createElement('button'); bMute.type='button'; bMute.className='vb r'; bMute.textContent='AUD'; bMute.title='Silenciar';
+    const bFs=document.createElement('button'); bFs.type='button'; bFs.className='vb r'; bFs.textContent='⛶'; bFs.title='Pantalla completa del video';
+    bar.append(bPlay,bBack,bFwd,seek,tm,bMute,bFs);
+    sl.appendChild(bar);
+
+    const toggle=()=>{ activeVid=v; v.paused?v.play().catch(()=>{}):v.pause(); };
+    v.addEventListener('click', ev=>{ ev.stopPropagation(); toggle(); });
+    bPlay.onclick=ev=>{ ev.stopPropagation(); toggle(); };
+    bBack.onclick=ev=>{ ev.stopPropagation(); skipVideo(v,-10); };
+    bFwd.onclick=ev=>{ ev.stopPropagation(); skipVideo(v,10); };
+    bMute.onclick=ev=>{ ev.stopPropagation(); v.muted=!v.muted; bMute.style.color=v.muted?'var(--ac)':''; };
+    bFs.onclick=ev=>{ ev.stopPropagation(); if(v.requestFullscreen) v.requestFullscreen(); else if(v.webkitEnterFullscreen) v.webkitEnterFullscreen(); };
+
+    let dragging=false, pendingPct=null;
+    function renderBar(curT, dur){
+      const p = dur>0 ? clamp(curT/dur,0,1) : 0;
+      fill.style.width=(p*100)+'%'; dot.style.left=(p*100)+'%';
+      tm.textContent=fmtTime(curT)+' / '+fmtTime(dur);
+    }
+    function addCueTicks(){
+      if(!isFinite(v.duration)||v.duration<=0) return;
+      trk.querySelectorAll('.vtick').forEach(x=>x.remove());
+      cuesRaw.forEach(c=>{
+        const tk=document.createElement('i'); tk.className='vtick';
+        tk.style.left=clamp(c.t/v.duration*100,0,100)+'%'; trk.appendChild(tk);
+      });
+    }
+    function scrubAt(ev){
+      const r=trk.getBoundingClientRect();
+      const p=r.width>0 ? clamp((ev.clientX-r.left)/r.width,0,1) : 0;
+      if(isFinite(v.duration)&&v.duration>0){
+        const target=p*v.duration;
+        try{ v.currentTime=target; }catch(e){}
+        renderBar(target,v.duration);
+      }else{
+        pendingPct=p; fill.style.width=(p*100)+'%'; dot.style.left=(p*100)+'%'; if(!v._hls) v.load();
+      }
+    }
+    seek.addEventListener('pointerdown', ev=>{
+      ev.preventDefault(); ev.stopPropagation(); activeVid=v; dragging=true;
+      try{ seek.setPointerCapture(ev.pointerId); }catch(e){}
+      scrubAt(ev);
+    });
+    seek.addEventListener('pointermove', ev=>{ if(!dragging) return; ev.preventDefault(); ev.stopPropagation(); scrubAt(ev); });
+    const stopDrag=ev=>{ if(!dragging) return; dragging=false; try{ seek.releasePointerCapture(ev.pointerId); }catch(e){} };
+    seek.addEventListener('pointerup', stopDrag);
+    seek.addEventListener('pointercancel', stopDrag);
+
+    v.addEventListener('loadedmetadata',()=>{
+      if(st && pendingPct===null){ try{ v.currentTime=st; }catch(e){} }
+      if(pendingPct!==null && isFinite(v.duration)){ try{ v.currentTime=pendingPct*v.duration; }catch(e){} pendingPct=null; }
+      addCueTicks();
+      renderBar(v.currentTime||0, v.duration||0);
+    });
+    v.addEventListener('timeupdate',()=>{
+      if(en && v.currentTime>=en){ v.pause(); try{ v.currentTime=st||0; }catch(e){} }
+      if(!dragging) renderBar(v.currentTime||0, v.duration||0);
+    });
+    v.addEventListener('play',()=>{
+      activeVid=v; sl.classList.add('playing'); bPlay.textContent='❚❚';
+      /* Si hay otro video en el mismo slide, pausarlo para que no se pisen */
+      const parentSlide=sl.closest('.slide');
+      if(parentSlide) parentSlide.querySelectorAll('video').forEach(o=>{ if(o!==v && !o.paused) o.pause(); });
+    });
+    v.addEventListener('pause',()=>{ sl.classList.remove('playing'); bPlay.textContent='▶'; });
+    v.addEventListener('ended',()=>{ sl.classList.remove('playing'); bPlay.textContent='▶'; });
+    done();
+  }
+
+  /* Miniatura de YouTube: maxres si existe, si no hqdefault. */
+  function ytThumb(id){
+    const hq='https://i.ytimg.com/vi/'+id+'/hqdefault.jpg';
+    sl.style.backgroundImage='url("'+hq+'")';
+    const big=new Image();
+    big.onload=()=>{ if(big.naturalWidth>320) sl.style.backgroundImage='url("'+big.src+'")'; };
+    big.src='https://i.ytimg.com/vi/'+id+'/maxresdefault.jpg';
+  }
+
+  /* Panel visible cuando el embed no carga: link directo + nombre del archivo local. */
+  function fallback(kind,id,msg){
+    sl.onclick=null;
+    const url = kind==='yt' ? 'https://www.youtube.com/watch?v='+id+(st?'&t='+st+'s':'')
+                            : 'https://archive.org/details/'+id;
+    const file = locVid || ('media/'+id+'.mp4');
+    const box=document.createElement('div'); box.className='fbk';
+    const h=document.createElement('b'); h.textContent=msg||'El video no se pudo incrustar';
+    const a=document.createElement('a'); a.className='fbtn'; a.href=url; a.target='_blank'; a.rel='noopener';
+    a.textContent = kind==='yt' ? 'Abrir en YouTube ↗' : 'Abrir en archive.org ↗';
+    const s=document.createElement('span');
+    s.textContent = (location.protocol==='file:')
+      ? 'Estás abriendo el HTML como archivo suelto. Abrí el taller con abrir-taller.command (servidor local) o guardá el video como '+file+' al lado del HTML: el archivo local tiene prioridad.'
+      : 'O guardá el video como '+file+' al lado del HTML: el archivo local tiene prioridad.';
+    const rt=document.createElement('button'); rt.className='fretry'; rt.textContent='Reintentar';
+    box.appendChild(h); box.appendChild(a); box.appendChild(s); box.appendChild(rt);
+    sl.appendChild(box);
+    rt.onclick=ev=>{ ev.stopPropagation(); box.remove(); mountEmbed(kind,id); };
+    a.onclick=ev=>ev.stopPropagation();
+  }
+
+  function mountEmbed(kind,id){
+    sl.classList.add('embed'); done();
+    if(kind==='yt') ytThumb(id);
+    else sl.style.backgroundImage='url("https://archive.org/services/img/'+id+'")';
+    const p=document.createElement('div'); p.className='play'; sl.appendChild(p);
+
+    sl.onclick=()=>{
+      if(sl.querySelector('iframe')) return;
+      const f=document.createElement('iframe');
+      f.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
+      f.setAttribute('allowfullscreen','');
+      f.src = kind==='yt'
+        ? 'https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1'+(st?'&start='+st:'')+(sl.dataset.end?'&end='+sl.dataset.end:'')
+        : 'https://archive.org/embed/'+id+'?autoplay=1';
+      p.remove(); sl.appendChild(f);
+
+      let ok=false, closed=false;
+      const kill=(m)=>{ if(closed) return; closed=true; stop(); f.remove(); fallback(kind,id,m); };
+      const win=()=>{ if(closed) return; ok=true; };
+
+      if(kind==='yt'){
+        /* Handshake con el reproductor: si contesta, está vivo; si manda onError o
+           no contesta nada en 7 s, se muestra el panel con el link directo. */
+        const hs=setInterval(()=>{ try{
+          f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'*');
+        }catch(e){} },350);
+        const onMsg=e=>{
+          if(e.source!==f.contentWindow) return;
+          let d=e.data; if(typeof d==='string'){ try{ d=JSON.parse(d); }catch(err){ return; } }
+          if(!d||typeof d!=='object') return;
+          if(d.event==='onError'||(d.info&&d.info.errorCode)) return kill('Este video no permite reproducirse acá');
+          win();
+        };
+        window.addEventListener('message',onMsg);
+        var stop=()=>{ clearInterval(hs); window.removeEventListener('message',onMsg); };
+        setTimeout(()=>{ if(!ok) kill('El video no se pudo incrustar'); else stop(); },7000);
+      }else{
+        var stop=()=>{};
+        f.onload=win;
+        setTimeout(()=>{ if(!ok) kill('El video no se pudo incrustar'); },9000);
+      }
+    };
+  }
+  // el archivo local, si existe, tiene prioridad
+  function fallbackRemote(){
+    if(yt) mountEmbed('yt',yt); else if(ia) mountEmbed('ia',ia); else if(rimg) probeImg(rimg);
+  }
+  function tryHlsOrRemote(){
+    if(locHls && ((window.Hls && Hls.isSupported()) || document.createElement('video').canPlayType('application/vnd.apple.mpegurl'))){
+      fetch(locHls,{method:'HEAD'}).then(r=>r.ok?mountLocalVideo(locHls):fallbackRemote()).catch(fallbackRemote);
+    }else{
+      fallbackRemote();
+    }
+  }
+  if(locVid){
+    let settled=false;
+    const t=document.createElement('video'); t.preload='metadata';
+    const ok=()=>{ if(settled) return; settled=true; t.removeAttribute('src'); t.load(); mountLocalVideo(locVid); };
+    const fail=()=>{ if(settled) return; settled=true; tryHlsOrRemote(); };
+    t.onloadedmetadata=ok; t.onloadeddata=ok; t.onerror=fail;
+    t.src=locVid;
+    return;
+  }
+  function probeImg(src){ const i=new Image(); i.onload=()=>mountImg(src); i.src=src; }
+  if(locImg){
+    const i=new Image();
+    i.onload=()=>mountImg(locImg);
+    i.onerror=()=>{ if(yt) mountEmbed('yt',yt); else if(ia) mountEmbed('ia',ia); else if(rimg) probeImg(rimg); };
+    i.src=locImg; return;
+  }
+  if(yt) return mountEmbed('yt',yt);
+  if(ia) return mountEmbed('ia',ia);
+  if(rimg) return probeImg(rimg);
+});
+
+/* ==================== DIAGRAMAS ==================== */
+const DGM={};
+const T=(x,y,s,o)=>'<text x="'+x+'" y="'+y+'" fill="'+((o&&o.c)||'#a6a6a6')+'" font-family="'+"'Helvetica Neue',Helvetica,Arial,sans-serif"+'" font-size="'+((o&&o.s)||10)+'" letter-spacing="'+((o&&o.ls)||'1.6')+'" text-anchor="'+((o&&o.a)||'start')+'">'+s+'</text>';
+
+DGM.integracion=`<svg viewBox="0 0 560 330">
+  <rect x="238" y="34" width="84" height="150" fill="#ff3300" opacity=".10"/>
+  <line x1="30" y1="80" x2="530" y2="80" stroke="#242424"/>
+  <line x1="30" y1="150" x2="530" y2="150" stroke="#242424"/>
+  ${T(30,66,'IMAGEN',{c:'#ffffff'})}
+  ${T(30,136,'SONIDO',{c:'#ffffff'})}
+  <rect x="274" y="72" width="12" height="16" fill="#ffffff"/>
+  <rect x="274" y="142" width="12" height="16" fill="#ffffff"/>
+  <line x1="280" y1="34" x2="280" y2="184" stroke="#ff3300" stroke-dasharray="2 4"/>
+  ${T(330,50,'VENTANA DE UNIÓN',{c:'#ff3300',s:9})}
+  <path d="M280 190 L280 214 M200 214 L360 214 M200 214 L200 232 M360 214 L360 232" stroke="#3a3a3a" fill="none"/>
+  <rect x="248" y="246" width="64" height="34" fill="none" stroke="#ffffff"/>
+  ${T(280,268,'UN EVENTO',{c:'#ffffff',s:10,a:'middle'})}
+  ${T(30,308,'Dentro de la ventana, los dos estímulos se atribuyen a la misma causa.',{c:'#454545',s:10,ls:'0'})}
+</svg>`;
+
+DGM.sala=`<svg viewBox="0 0 560 330">
+  <rect x="120" y="28" width="320" height="96" fill="none" stroke="#242424"/>
+  ${T(120,20,'PANTALLA',{c:'#454545',s:9})}
+  <rect x="356" y="52" width="34" height="34" fill="#ff3300"/>
+  ${T(373,106,'ELEMENTO',{c:'#ff3300',s:9,a:'middle'})}
+  ${T(373,118,'SINCRONIZADO',{c:'#ff3300',s:9,a:'middle'})}
+  <rect x="34" y="150" width="34" height="60" fill="none" stroke="#a6a6a6"/>
+  <rect x="492" y="150" width="34" height="60" fill="none" stroke="#a6a6a6"/>
+  ${T(34,142,'PA IZQ.',{c:'#454545',s:9})}
+  ${T(492,142,'PA DER.',{c:'#454545',s:9})}
+  <circle cx="280" cy="272" r="13" fill="none" stroke="#ffffff"/>
+  ${T(280,306,'OYENTE',{c:'#454545',s:9,a:'middle'})}
+  <path d="M68 190 L266 262" stroke="#3a3a3a" stroke-dasharray="3 4"/>
+  <path d="M492 190 L294 262" stroke="#3a3a3a" stroke-dasharray="3 4"/>
+  ${T(96,246,'FUENTE REAL DEL SONIDO',{c:'#454545',s:9})}
+  <path d="M373 130 L290 254" stroke="#ff3300"/>
+  ${T(392,196,'POSICIÓN PERCIBIDA',{c:'#ff3300',s:9})}
+</svg>`;
+
+DGM.ventana=`<svg viewBox="0 0 560 330">
+  <rect x="152" y="70" width="245" height="52" fill="#ffffff" opacity=".07"/>
+  <rect x="188" y="70" width="51" height="52" fill="#ffffff" opacity=".16"/>
+  <rect x="60" y="70" width="92" height="52" fill="#ff3300" opacity=".12"/>
+  <rect x="397" y="70" width="123" height="52" fill="#ff3300" opacity=".12"/>
+  <line x1="60" y1="122" x2="520" y2="122" stroke="#3a3a3a"/>
+  <line x1="213" y1="58" x2="213" y2="132" stroke="#ffffff" stroke-dasharray="2 4"/>
+  ${T(213,50,'0',{c:'#ffffff',s:10,a:'middle'})}
+  <g stroke="#3a3a3a">
+    <line x1="60" y1="118" x2="60" y2="126"/><line x1="162" y1="118" x2="162" y2="126"/>
+    <line x1="264" y1="118" x2="264" y2="126"/><line x1="366" y1="118" x2="366" y2="126"/>
+    <line x1="468" y1="118" x2="468" y2="126"/>
+  </g>
+  ${T(60,144,'−150 ms',{c:'#454545',s:9,a:'middle'})}
+  ${T(162,144,'−50',{c:'#454545',s:9,a:'middle'})}
+  ${T(264,144,'+50',{c:'#454545',s:9,a:'middle'})}
+  ${T(366,144,'+150',{c:'#454545',s:9,a:'middle'})}
+  ${T(468,144,'+250 ms',{c:'#454545',s:9,a:'middle'})}
+  ${T(60,34,'imagen antes',{c:'#454545',s:9,ls:'0'})}
+  ${T(520,34,'sonido después',{c:'#454545',s:9,a:'end',ls:'0'})}
+
+  <rect x="60" y="196" width="16" height="9" fill="#ffffff" opacity=".16"/>
+  ${T(86,205,'±20–30 ms — el desfasaje ni siquiera se detecta',{c:'#a6a6a6',s:11,ls:'0'})}
+  <rect x="60" y="228" width="16" height="9" fill="#ffffff" opacity=".07"/>
+  ${T(86,237,'Se detecta, pero imagen y sonido siguen unidos',{c:'#a6a6a6',s:11,ls:'0'})}
+  <rect x="60" y="260" width="16" height="9" fill="#ff3300" opacity=".30"/>
+  ${T(86,269,'Se perciben como dos eventos separados',{c:'#a6a6a6',s:11,ls:'0'})}
+  ${T(60,304,'La zona tolerada es asimétrica y los umbrales varían mucho entre personas.',{c:'#454545',s:10,ls:'0'})}
+</svg>`;
+
+DGM.expectativa=`<svg viewBox="0 0 1120 400">
+  <line x1="120" y1="76" x2="740" y2="76" stroke="#2a2a2a" stroke-dasharray="2 6"/>
+  ${T(120,62,'MÁXIMO DE EXPECTATIVA',{c:'#6a6a6a',s:11})}
+  <line x1="120" y1="320" x2="1070" y2="320" stroke="#242424"/>
+  <rect x="118" y="304" width="5" height="16" fill="#4a4a4a"/>
+  <rect x="273" y="304" width="5" height="16" fill="#4a4a4a"/>
+  <rect x="428" y="304" width="5" height="16" fill="#4a4a4a"/>
+  <rect x="583" y="304" width="5" height="16" fill="#4a4a4a"/>
+  <rect x="738" y="304" width="5" height="16" fill="#4a4a4a"/>
+  <path d="M120 320.0 L125 320.0 L130 320.0 L135 320.0 L140 320.0 L145 320.0 L150 320.0 L155 320.0 L160 319.9 L165 319.9 L170 319.9 L175 319.8 L180 319.8 L185 319.7 L190 319.6 L195 319.6 L200 319.5 L205 319.4 L210 319.3 L215 319.1 L220 319.0 L225 318.8 L230 318.6 L235 318.4 L240 318.2 L245 318.0 L250 317.8 L255 317.5 L260 317.2 L265 316.9 L270 316.5 L275 316.2 L280 315.8 L285 315.4 L290 315.0 L295 314.5 L300 314.0 L305 313.5 L310 313.0 L315 312.4 L320 311.8 L325 311.2 L330 310.5 L335 309.8 L340 309.1 L345 308.3 L350 307.5 L355 306.7 L360 305.8 L365 304.9 L370 304.0 L375 303.0 L380 302.0 L385 300.9 L390 299.8 L395 298.7 L400 297.5 L405 296.3 L410 295.0 L415 293.7 L420 292.4 L425 291.0 L430 289.5 L435 288.0 L440 286.5 L445 284.9 L450 283.2 L455 281.5 L460 279.8 L465 278.0 L470 276.1 L475 274.2 L480 272.2 L485 270.2 L490 268.1 L495 266.0 L500 263.8 L505 261.6 L510 259.3 L515 256.9 L520 254.5 L525 252.0 L530 249.4 L535 246.8 L540 244.1 L545 241.4 L550 238.6 L555 235.7 L560 232.8 L565 229.8 L570 226.7 L575 223.6 L580 220.3 L585 217.1 L590 213.7 L595 210.3 L600 206.8 L605 203.2 L610 199.6 L615 195.8 L620 192.0 L625 188.1 L630 184.2 L635 180.2 L640 176.0 L645 171.9 L650 167.6 L655 163.2 L660 158.8 L665 154.3 L670 149.7 L675 145.0 L680 140.2 L685 135.3 L690 130.4 L695 125.4 L700 120.2 L705 115.0 L710 109.7 L715 104.3 L720 98.9 L725 93.3 L730 87.6 L735 81.9 L740 76.0 L745 76.8 L750 79.4 L755 83.5 L760 89.1 L765 96.2 L770 104.6 L775 114.1 L780 124.5 L785 135.6 L790 147.4 L795 159.5 L800 171.8 L805 184.0 L810 196.2 L815 208.0 L820 219.4 L825 230.2 L830 240.5 L835 250.0 L840 258.9 L845 267.0 L850 274.3 L855 280.9 L860 286.7 L865 291.9 L870 296.5 L875 300.4 L880 303.8 L885 306.7 L890 309.2 L895 311.2 L900 312.9 L905 314.4 L910 315.5 L915 316.5 L920 317.2 L925 317.9 L930 318.4 L935 318.7 L940 319.0 L945 319.3 L950 319.5 L955 319.6 L960 319.7 L965 319.8 L970 319.8 L975 319.9 L980 319.9 L985 319.9 L990 320.0 L995 320.0 L1000 320.0 L1005 320.0 L1010 320.0 L1015 320.0 L1020 320.0 L1025 320.0 L1030 320.0 L1035 320.0 L1040 320.0 L1045 320.0 L1050 320.0 L1055 320.0 L1060 320.0 L1065 320.0 L1070 320.0" fill="none" stroke="#ffffff" stroke-width="2"/>
+  <line x1="610" y1="199.6" x2="610" y2="320" stroke="#8a8a8a" stroke-dasharray="3 4"/>
+  <circle cx="610" cy="199.6" r="7" fill="#000" stroke="#8a8a8a"/>
+  ${T(610,358,'TEMPRANO',{c:'#8a8a8a',s:15,a:'middle',ls:'2.2'})}
+  ${T(610,382,'no encaja',{c:'#8a8a8a',s:13,a:'middle',ls:'0'})}
+  <line x1="740" y1="76.0" x2="740" y2="320" stroke="#ff3300"/>
+  <circle cx="740" cy="76.0" r="9" fill="#ff3300"/>
+  ${T(740,358,'A TIEMPO',{c:'#ffffff',s:15,a:'middle',ls:'2.2'})}
+  ${T(740,382,'encaja',{c:'#ff3300',s:13,a:'middle',ls:'0'})}
+  <line x1="870" y1="296.5" x2="870" y2="320" stroke="#8a8a8a" stroke-dasharray="3 4"/>
+  <circle cx="870" cy="296.5" r="7" fill="#000" stroke="#8a8a8a"/>
+  ${T(870,358,'TARDE',{c:'#8a8a8a',s:15,a:'middle',ls:'2.2'})}
+  ${T(870,382,'no encaja',{c:'#8a8a8a',s:13,a:'middle',ls:'0'})}
+  </svg>`;
+
+DGM.ruteo=`<svg viewBox="0 0 1120 380">
+  <rect x="20" y="62" width="268" height="96" fill="none" stroke="#3a3a3a"/>
+  ${T(154,110,'ABLETON LIVE',{c:'#ffffff',s:22,a:'middle',ls:'0'})}
+  <line x1="300" y1="110" x2="802" y2="110" stroke="#ff3300"/>
+  <path d="M812 110 L801 104 L801 116 Z" fill="#ff3300"/>
+  ${T(556,94,'MIDI / OSC',{c:'#ff3300',s:13,a:'middle'})}
+  <rect x="822" y="62" width="268" height="96" fill="none" stroke="#3a3a3a"/>
+  ${T(956,110,'RESOLUME',{c:'#ffffff',s:22,a:'middle',ls:'0'})}
+  <line x1="20" y1="186" x2="1090" y2="186" stroke="#1a1a1a"/>
+  <rect x="20" y="236" width="268" height="96" fill="none" stroke="#3a3a3a"/>
+  ${T(154,284,'ABLETON LIVE',{c:'#ffffff',s:22,a:'middle',ls:'0'})}
+  <line x1="300" y1="284" x2="404" y2="284" stroke="#7a7a7a"/>
+  <path d="M414 284 L403 278 L403 290 Z" fill="#7a7a7a"/>
+  ${T(357,268,'AUDIO',{c:'#8a8a8a',s:13,a:'middle'})}
+  <rect x="424" y="236" width="268" height="96" fill="none" stroke="#3a3a3a" stroke-dasharray="4 4"/>
+  ${T(558,278,'ANÁLISIS',{c:'#ffffff',s:22,a:'middle',ls:'0'})}
+  ${T(558,304,'umbral, banda',{c:'#6a6a6a',s:12,a:'middle'})}
+  <line x1="704" y1="284" x2="802" y2="284" stroke="#7a7a7a"/>
+  <path d="M812 284 L801 278 L801 290 Z" fill="#7a7a7a"/>
+  ${T(758,268,'CONTROL',{c:'#8a8a8a',s:13,a:'middle'})}
+  <rect x="822" y="236" width="268" height="96" fill="none" stroke="#3a3a3a"/>
+  ${T(956,284,'RESOLUME',{c:'#ffffff',s:22,a:'middle',ls:'0'})}
+  </svg>`;
+
+DGM.gesto=`<svg viewBox="0 0 560 330">
+  <rect x="200" y="30" width="160" height="56" fill="none" stroke="#ff3300"/>
+  ${T(280,58,'UN CONTROL FÍSICO',{c:'#ff3300',s:11,a:'middle',ls:'0'})}
+  ${T(280,74,'fader / potenciómetro',{c:'#454545',s:9,a:'middle',ls:'0'})}
+  <path d="M280 86 L280 128 M120 128 L440 128 M120 128 L120 168 M440 128 L440 168" stroke="#3a3a3a" fill="none"/>
+  <path d="M120 168 L114 158 L126 158 Z" fill="#3a3a3a"/>
+  <path d="M440 168 L434 158 L446 158 Z" fill="#3a3a3a"/>
+  <rect x="34" y="170" width="172" height="56" fill="none" stroke="#242424"/>
+  ${T(120,198,'FILTRO DEL SINTETIZADOR',{c:'#ffffff',s:10,a:'middle',ls:'0'})}
+  ${T(120,214,'frecuencia de corte',{c:'#454545',s:9,a:'middle',ls:'0'})}
+  <rect x="354" y="170" width="172" height="56" fill="none" stroke="#242424"/>
+  ${T(440,198,'PARÁMETRO VISUAL',{c:'#ffffff',s:10,a:'middle',ls:'0'})}
+  ${T(440,214,'luminosidad, dispersión',{c:'#454545',s:9,a:'middle',ls:'0'})}
+  ${T(280,276,'El espectador percibe una única causa, y esa causa es un gesto humano.',{c:'#454545',s:10,a:'middle',ls:'0'})}
+</svg>`;
+
+document.querySelectorAll('.dgm').forEach(d=>{ const k=d.dataset.dgm; if(DGM[k]) d.innerHTML=DGM[k]; });
+
+function pauseVideos(sl){ sl.querySelectorAll('video').forEach(v=>{ try{ v.pause(); }catch(e){} }); }
+
+/* ==================== AUDIO ==================== */
+let AC=null, master=null, comp=null;
+function audio(){
+  if(AC) return AC;
+  AC = new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+  comp = AC.createDynamicsCompressor();
+  comp.threshold.value=-12; comp.ratio.value=4; comp.attack.value=.003; comp.release.value=.15;
+  master = AC.createGain(); master.gain.value=.85;
+  comp.connect(master); master.connect(AC.destination);
+  return AC;
+}
+function bus(){ audio(); return comp; }
+const gate=document.getElementById('audiogate');
+function unlock(){ const c=audio(); if(c.state==='suspended') c.resume(); gate.classList.add('hide'); }
+gate.addEventListener('click', unlock);
+addEventListener('keydown', unlock, {once:true});
+
+let _noise=null;
+function noiseBuf(){
+  if(_noise) return _noise;
+  const c=audio(), n=c.sampleRate*2, b=c.createBuffer(1,n,c.sampleRate), d=b.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=Math.random()*2-1;
+  _noise=b; return b;
+}
+function env(g,t,a,d,peak){ g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(peak,t+a); g.gain.exponentialRampToValueAtTime(0.0001,t+a+d); }
+
+function kick(t,gain=1){ const c=audio(),o=c.createOscillator(),g=c.createGain();
+  o.type='sine'; o.frequency.setValueAtTime(150,t); o.frequency.exponentialRampToValueAtTime(44,t+.09);
+  env(g,t,.002,.32,gain); o.connect(g).connect(bus()); o.start(t); o.stop(t+.42); }
+function sub(t,f=55,d=.4,gain=.5){ const c=audio(),o=c.createOscillator(),g=c.createGain();
+  o.type='triangle'; o.frequency.value=f; env(g,t,.01,d,gain); o.connect(g).connect(bus()); o.start(t); o.stop(t+d+.1); }
+function hat(t,gain=.22,dur=.045){ const c=audio(),s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
+  s.buffer=noiseBuf(); f.type='highpass'; f.frequency.value=7500; env(g,t,.001,dur,gain);
+  s.connect(f).connect(g).connect(bus()); s.start(t); s.stop(t+dur+.05); }
+function snare(t,gain=.4){ const c=audio(),s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
+  s.buffer=noiseBuf(); f.type='bandpass'; f.frequency.value=1900; f.Q.value=.8; env(g,t,.002,.16,gain);
+  s.connect(f).connect(g).connect(bus()); s.start(t); s.stop(t+.25); }
+function blip(t,freq=880,pan=0,gain=.3,dur=.07){ const c=audio(),o=c.createOscillator(),g=c.createGain(),p=c.createStereoPanner();
+  o.type='square'; o.frequency.value=freq; p.pan.value=pan; env(g,t,.002,dur,gain);
+  o.connect(g).connect(p).connect(bus()); o.start(t); o.stop(t+dur+.05); }
+function click(t,gain=.5,pan=0){ const c=audio(),s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),p=c.createStereoPanner();
+  s.buffer=noiseBuf(); f.type='bandpass'; f.frequency.value=2600; f.Q.value=2; p.pan.value=pan; env(g,t,.001,.02,gain);
+  s.connect(f).connect(g).connect(p).connect(bus()); s.start(t); s.stop(t+.08); }
+function pad(t,freqs,dur=2,gain=.09){ const c=audio(),f=c.createBiquadFilter(),g=c.createGain();
+  f.type='lowpass'; f.frequency.value=1400; g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(gain,t+.5); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  freqs.forEach(fr=>{ const o=c.createOscillator(); o.type='sawtooth'; o.frequency.value=fr;
+    o.detune.value=(Math.random()*14-7); o.connect(f); o.start(t); o.stop(t+dur+.1); });
+  f.connect(g).connect(bus()); }
+function impact(t,mat,gain=1){
+  const c=audio();
+  if(mat==='madera'){ const o=c.createOscillator(),g=c.createGain(),s=c.createBufferSource(),bf=c.createBiquadFilter(),g2=c.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(190,t); o.frequency.exponentialRampToValueAtTime(80,t+.06);
+    env(g,t,.002,.14,.7*gain); o.connect(g).connect(bus()); o.start(t); o.stop(t+.25);
+    s.buffer=noiseBuf(); bf.type='lowpass'; bf.frequency.value=1200; env(g2,t,.001,.06,.35*gain);
+    s.connect(bf).connect(g2).connect(bus()); s.start(t); s.stop(t+.15);
+  } else if(mat==='metal'){ const g=c.createGain(); env(g,t,.002,1.6,.28*gain); g.connect(bus());
+    [523,784,1180,1567,2340,3130].forEach((f,i)=>{ const o=c.createOscillator(),gg=c.createGain();
+      o.type='sine'; o.frequency.value=f*(1+ (i%2?.008:-.006));
+      gg.gain.setValueAtTime(1/(i+1.4),t); o.connect(gg).connect(g); o.start(t); o.stop(t+1.8); });
+    const s=c.createBufferSource(),bf=c.createBiquadFilter(),g2=c.createGain();
+    s.buffer=noiseBuf(); bf.type='highpass'; bf.frequency.value=3000; env(g2,t,.001,.05,.3*gain);
+    s.connect(bf).connect(g2).connect(bus()); s.start(t); s.stop(t+.12);
+  } else if(mat==='vidrio'){ const g=c.createGain(); env(g,t,.001,.5,.22*gain); g.connect(bus());
+    [1860,2790,3720,4650,6200,7800].forEach((f,i)=>{ const o=c.createOscillator(),gg=c.createGain();
+      o.type='sine'; o.frequency.value=f*(1+Math.random()*.02); gg.gain.setValueAtTime(1/(i+1.2),t);
+      o.connect(gg).connect(g); o.start(t); o.stop(t+.6); });
+    const s=c.createBufferSource(),bf=c.createBiquadFilter(),g2=c.createGain();
+    s.buffer=noiseBuf(); bf.type='highpass'; bf.frequency.value=5000; env(g2,t,.001,.12,.35*gain);
+    s.connect(bf).connect(g2).connect(bus()); s.start(t); s.stop(t+.25); }
+}
+function riser(t,dur,gain=.16){ const c=audio(),s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
+  s.buffer=noiseBuf(); s.loop=true; f.type='bandpass'; f.Q.value=3;
+  f.frequency.setValueAtTime(300,t); f.frequency.exponentialRampToValueAtTime(6000,t+dur);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(gain,t+dur); g.gain.exponentialRampToValueAtTime(.0001,t+dur+.06);
+  s.connect(f).connect(g).connect(bus()); s.start(t); s.stop(t+dur+.12); return s; }
+
+/* ==================== UTILIDADES DE CANVAS ==================== */
+function setupCanvas(cv){
+  const w = cv.parentElement.clientWidth-2, h = +cv.dataset.h||240;
+  const dpr = 2;
+  cv.style.height=h+'px'; cv.width=w*dpr; cv.height=h*dpr;
+  const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx,w,h};
+}
+function loop(fn){ let raf=0, on=true;
+  const step=(t)=>{ if(!on) return; fn(t); raf=requestAnimationFrame(step); };
+  raf=requestAnimationFrame(step);
+  return ()=>{ on=false; cancelAnimationFrame(raf); }; }
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+const C={a1:'#ffffff',a2:'#ff3300',a3:'#9a9a9a',a4:'#6a6a6a',dim:'#454545',ink:'#ffffff',mut:'#a6a6a6'};
+const HV='"Helvetica Neue",Helvetica,Arial,sans-serif';
+
+/* Secuenciador con lookahead */
+function Sequencer(bpm, div, onStep){
+  let step=0, next=0, timer=null, running=false;
+  const api={
+    bpm, get running(){return running},
+    setBpm(b){ api.bpm=b; },
+    start(){ if(running) return; audio(); running=true; step=0; next=AC.currentTime+.08;
+      timer=setInterval(()=>{ while(next < AC.currentTime+.12){ onStep(step, next); step++; next += (60/api.bpm)/div; } },20); },
+    stop(){ running=false; clearInterval(timer); },
+    get step(){ return step; }
+  };
+  return api;
+}
+</script>
+<script>
+/* ==================== INFRAESTRUCTURA DE DEMOS ==================== */
+let _busOv=null, _an=null;
+bus = function(){ audio(); return _busOv || comp; };
+function routed(node, fn){ _busOv=node; try{ fn(); } finally{ _busOv=null; } }
+function anaAll(){ if(!_an){ audio(); _an=AC.createAnalyser(); _an.fftSize=1024; _an.smoothingTimeConstant=.4; comp.connect(_an);} return _an; }
+function rms(a){ const d=new Uint8Array(a.fftSize); a.getByteTimeDomainData(d);
+  let s=0; for(let i=0;i<d.length;i++){ const v=(d[i]-128)/128; s+=v*v; } return Math.sqrt(s/d.length); }
+
+function group(el, sel, cb){ const bs=[...el.querySelectorAll(sel)];
+  bs.forEach(b=>b.onclick=()=>{ bs.forEach(x=>x.classList.remove('on')); b.classList.add('on'); cb(b); }); return bs; }
+function slider(el,name,cb){ const s=el.querySelector('[data-c="'+name+'"]'), v=el.querySelector('[data-v="'+name+'"]');
+  const run=()=>cb(+s.value, v); s.oninput=run; run(); return s; }
+function btn(el,name,cb){ const b=el.querySelector('[data-a="'+name+'"]'); if(b) b.onclick=cb; return b; }
+function out(el){ return el.querySelector('[data-r]'); }
+function grid(ctx,w,h){ ctx.strokeStyle='#141414'; ctx.lineWidth=1;
+  for(let x=0;x<w;x+=40){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke(); } }
+function label(ctx,t,x,y,col,size){ ctx.fillStyle=col||C.mut; ctx.font=(size||10)+'px '+HV;
+  ctx.textAlign='left'; ctx.textBaseline='top'; ctx.fillText(t,x,y); }
+
+addEventListener('keydown', e=>{
+  if(e.key===' '){ const d=liveDemos.find(x=>x.onSpace);
+    if(d){ e.preventDefault(); e.stopPropagation(); d.onSpace(); } }
+}, true);
+
+demoRegistry.vumeter = function(el){
+  const cv=el.querySelector('canvas'), {ctx,w,h}=setupCanvas(cv), R=out(el);
+  audio();
+  const g=AC.createGain(); g.connect(comp);
+  const aAll=AC.createAnalyser(); aAll.fftSize=1024; aAll.smoothingTimeConstant=.55; g.connect(aAll);
+  const lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=120; lp.Q.value=.7;
+  const aLow=AC.createAnalyser(); aLow.fftSize=1024; aLow.smoothingTimeConstant=.05; g.connect(lp); lp.connect(aLow);
+  let show='both', armed=true, lastT=-9999, sm=0, peak=.12, bVal=.45;
+  const REFRACT=120;
+  const seq=Sequencer(112,4,(s,t)=>{ routed(g,()=>{ const b=s%16;
+    if(b===0||b===6||b===10) kick(t,1);
+    if(b%2===1) hat(t,.15);
+    if(b===8) snare(t,.3);
+    if(b===0&&(s/16)%2===0) pad(t,[110,164.8,220,329.6],3.4,.08);
+    if(b===4||b===12) sub(t,82,.3,.28);
+  }); });
+  btn(el,'toggle',()=>{ unlock(); seq.running?seq.stop():seq.start(); });
+  group(el,'[data-a="only-a"],[data-a="only-b"],[data-a="both"]',b=>{
+    show=b.dataset.a==='only-a'?'a':b.dataset.a==='only-b'?'b':'both';
+    R.textContent = show==='a'?'A: la escala sigue el nivel general de la mezcla. El movimiento es continuo y todos los elementos del audio contribuyen por igual.'
+      : show==='b'?'B: cada ataque de bombo detectado fija un tamaño nuevo. El objeto se queda en ese valor hasta el evento siguiente. Sin interpolación.'
+      : 'La secuencia de audio es la misma en los dos casos. Cambia sólo el criterio de traducción.'; });
+  let t0=performance.now();
+  const stopL=loop(now=>{
+    const raw=seq.running?rms(aAll):0, low=seq.running?rms(aLow):0;
+    sm += (raw-sm)*(raw>sm?.5:.10); const v=sm;
+    // umbral adaptativo + histéresis + refractario
+    peak=Math.max(peak*.9992, low); const TH_ON=Math.max(.05,peak*.45), TH_OFF=TH_ON*.55;
+    if(armed && low>TH_ON && now-lastT>REFRACT){ armed=false; lastT=now;
+      let n; do{ n=.10+Math.random()*.90; }while(Math.abs(n-bVal)<.30); bVal=n; }
+    if(!armed && low<TH_OFF) armed=true;
+    const dt=now-lastT;
+    ctx.clearRect(0,0,w,h); ctx.fillStyle='#000'; ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle='#161616'; ctx.beginPath(); ctx.moveTo(w/2,0); ctx.lineTo(w/2,h); ctx.stroke();
+    const drawA=show!=='b', drawB=show!=='a';
+    if(drawA){ const cx=show==='a'?w/2:w/4, s=44+v*430;
+      ctx.fillStyle='rgba(139,139,153,.9)'; ctx.fillRect(cx-s/2,h/2-s/2-10,s,s);
+      label(ctx,'A — RMS DEL MÁSTER APLICADO A LA ESCALA', (show==='a'?w/2-110:20), 14, C.mut,11);
+      ctx.fillStyle='#242424'; ctx.fillRect(cx-90,h-30,180,6);
+      ctx.fillStyle=C.mut; ctx.fillRect(cx-90,h-30,180*clamp(v*2.0,0,1),6);
+      label(ctx,'sin memoria, sin dirección, sin jerarquía',(show==='a'?w/2-110:20),h-52,'#3a3a3a',9); }
+    if(drawB){ const cx=show==='b'?w/2:w*3/4;
+      ctx.save(); if(show==='both'){ ctx.beginPath(); ctx.rect(w/2+1,0,w/2,h); ctx.clip(); }
+      const sz=54+bVal*320;
+      ctx.fillStyle='#ffffff'; ctx.fillRect(cx-sz/2,h/2-10-sz/2,sz,sz);
+      if(dt<110){ ctx.fillStyle=C.a2; ctx.fillRect(cx-sz/2,h/2-10-sz/2-14,sz,5); }
+      label(ctx,'B — UN TAMAÑO NUEVO POR EVENTO DETECTADO',(show==='b'?w/2-130:w/2+20),14,C.a1,11);
+      const bx=(show==='b'?w/2-90:w/2+20), bw=180;
+      ctx.fillStyle='#242424'; ctx.fillRect(bx,h-30,bw,6);
+      ctx.fillStyle=C.a1; ctx.fillRect(bx,h-30,bw*bVal,6);
+      label(ctx,'sin interpolación: salta y se mantiene hasta el evento siguiente',bx,h-52,'#3a3a3a',9); ctx.restore(); }
+    if(show==='both'){ label(ctx,'MISMA FUENTE DE AUDIO', w/2-72, h-14, '#3a3a3a',9); }
+  });
+  return {stop(){ seq.stop(); stopL(); }};
+};
+
+demoRegistry.easing = function(el){
+  const cv=el.querySelector('canvas'), {ctx,w,h}=setupCanvas(cv), R=out(el);
+  let curve='linear', A=10, Rl=600, t0=-99, mode='scale';
+  group(el,'[data-e]',b=>{ curve=b.dataset.e;
+    R.textContent = ({linear:'Lineal: velocidad constante de retorno. No corresponde al comportamiento de ningún objeto físico.',
+      expo:'Exponencial descendente: es la forma en que se disipa la energía en un sistema real.',
+      elastic:'Elástica: sobrepasa el valor de reposo y oscila alrededor de él. Sugiere tensión.',
+      bounce:'Rebote: sucesivos contactos con el valor de reposo. Sugiere masa sobre superficie rígida.',
+      back:'Back: sobrepaso breve al final del recorrido. Sugiere intención en el movimiento.'})[curve]; });
+  group(el,'[data-mode]',b=>{ mode=b.dataset.mode;
+    R.textContent = mode==='scale'?'La envolvente controla la escala del objeto.'
+      : mode==='posy'?'La misma envolvente controla la posición vertical. La curva se lee como gravedad, peso y rebote.'
+      : 'La misma envolvente controla el desplazamiento horizontal.'; });
+  slider(el,'a',(v,lab)=>{ A=v; lab.textContent=v+' ms'; });
+  slider(el,'r',(v,lab)=>{ Rl=v; lab.textContent=v+' ms'; });
+  function shape(p){ // p 0..1 desde el pico al reposo -> devuelve valor 1..0
+    switch(curve){
+      case 'linear': return 1-p;
+      case 'expo': return p>=1?0:Math.pow(2,-10*p);
+      case 'elastic': return p>=1?0:Math.pow(2,-8*p)*Math.cos(p*16);
+      case 'bounce': { const n=7.5625,d=2.75; let x=p, r;
+        if(x<1/d) r=n*x*x; else if(x<2/d){x-=1.5/d; r=n*x*x+.75;}
+        else if(x<2.5/d){x-=2.25/d; r=n*x*x+.9375;} else {x-=2.625/d; r=n*x*x+.984375;}
+        return 1-r; }
+      case 'back': { if(p>=1) return 0; const c1=1.70158, c3=c1+1, x=p;
+        return 1-(1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)); }
+    } return 1-p; }
+  function val(ms){ if(ms<0) return 0; if(ms<A) return ms/Math.max(A,1);
+    const p=clamp((ms-A)/Rl,0,1.15); return clamp(shape(Math.min(p,1)),-.4,1.4); }
+  function fire(){ unlock(); t0=performance.now(); audio(); kick(AC.currentTime+.01,.9); }
+  btn(el,'fire',fire);
+  const stopL=loop(now=>{ ctx.clearRect(0,0,w,h); ctx.fillStyle='#000'; ctx.fillRect(0,0,w,h);
+    const gx=16, gy=14, gw=w*.52, gh=h-52, T=A+Rl*1.15;
+    ctx.strokeStyle='#161616'; ctx.strokeRect(gx,gy,gw,gh);
+    ctx.strokeStyle='#1e1e1e'; ctx.beginPath(); ctx.moveTo(gx,gy+gh*.16); ctx.lineTo(gx+gw,gy+gh*.16); ctx.stroke();
+    ctx.strokeStyle='#1a1a1a'; ctx.beginPath(); ctx.moveTo(gx,gy+gh*.78); ctx.lineTo(gx+gw,gy+gh*.78); ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.rect(gx,gy,gw,gh); ctx.clip();
+    ctx.beginPath(); ctx.strokeStyle=C.a1; ctx.lineWidth=2;
+    for(let i=0;i<=200;i++){ const ms=i/200*T, v=val(ms);
+      const x=gx+i/200*gw, y=gy+gh-v*gh*.62-gh*.22; i?ctx.lineTo(x,y):ctx.moveTo(x,y); }
+    ctx.stroke(); ctx.restore();
+    const e=now-t0, v=e>=0&&e<T+80?val(e):0;
+    if(e>=0&&e<T){ const x=gx+clamp(e/T,0,1)*gw, y=gy+gh-v*gh*.62-gh*.22;
+      ctx.fillStyle=C.a2; ctx.beginPath(); ctx.arc(x,y,4,0,7); ctx.fill();
+      ctx.strokeStyle='rgba(255,51,0,.3)'; ctx.beginPath(); ctx.moveTo(x,gy); ctx.lineTo(x,gy+gh); ctx.stroke(); }
+    label(ctx,'ENVOLVENTE',gx+6,gy+6,C.dim,9); label(ctx,'ataque',gx+6,gy+gh-14,'#3a3a3a',9);
+    label(ctx,Math.round(T)+' ms',gx+gw-46,gy+gh-14,'#3a3a3a',9);
+    // objeto
+    const px=gx+gw, pw=w-px, cx=px+pw/2, cy=h/2;
+    ctx.strokeStyle='#141414'; ctx.beginPath(); ctx.moveTo(px+10,gy); ctx.lineTo(px+10,gy+gh); ctx.stroke();
+    let ox=cx, oy=cy, s=70, sq=1;
+    if(mode==='scale'){ s=54+v*120; sq=1+v*.30; }
+    else if(mode==='posy'){ const top=gy+34, bot=gy+gh-34; oy=bot-clamp(v,-0.4,1.4)*(bot-top);
+      ctx.strokeStyle='#1e1e1e'; ctx.beginPath(); ctx.moveTo(px+24,bot+18); ctx.lineTo(w-16,bot+18); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(px+24,top-14); ctx.lineTo(w-16,top-14); ctx.stroke(); }
+    else { const l=px+52, r=w-52; ox=l+clamp(v,-0.4,1.4)*(r-l);
+      ctx.strokeStyle='#1e1e1e'; ctx.beginPath(); ctx.moveTo(l,cy+52); ctx.lineTo(r,cy+52); ctx.stroke(); }
+    ctx.save(); ctx.translate(ox,oy); ctx.scale(sq,1/sq);
+    ctx.fillStyle='rgba(255,255,255,'+(mode==='scale'?(0.45+clamp(v,0,1)*.55):0.92)+')';
+    ctx.fillRect(-s/2,-s/2,s,s); ctx.restore();
+    label(ctx,curve.toUpperCase()+'  ·  '+({scale:'ESCALA',posy:'POSICIÓN Y',posx:'POSICIÓN X'})[mode],px+16,h-24,C.a3,10);
+  });
+  return {stop(){ stopL(); }, onSpace:fire};
+};
+
+demoRegistry.routing = function(el){
+  const cv=el.querySelector('canvas'), {ctx,w,h}=setupCanvas(cv), R=out(el);
+  const SRC=[{k:'kick',n:'BOMBO',c:'#ff3300'},{k:'hat',n:'HI-HAT',c:'#ffffff'},{k:'bass',n:'BAJO',c:'#9a9a9a'},{k:'pad',n:'PAD',c:'#5a5a5a'}];
+  const PAR=[{k:'sc',n:'ESCALA'},{k:'rot',n:'ROTACIÓN'},{k:'col',n:'COLOR'},{k:'dis',n:'DISPERSIÓN'},{k:'glo',n:'BRILLO'}];
+  const M={}; SRC.forEach(s=>PAR.forEach(p=>M[s.k+'_'+p.k]=false));
+  const V={kick:.5,hat:.5,bass:.5,pad:.5}, TG={kick:.5,hat:.5,bass:.5,pad:.5}, HIT={kick:0,hat:0,bass:0,pad:0};
+  const K={hat:.40,kick:.20,bass:.12,pad:.06};
+  function trigger(k){ TG[k]=Math.random(); HIT[k]=1; }
+  const host=el.querySelector('[data-matrix]');
+  host.className='matrix'; host.style.gridTemplateColumns='58px repeat('+PAR.length+',1fr)';
+  const cellEls={};
+  host.appendChild(Object.assign(document.createElement('div'),{className:'lbl'}));
+  PAR.forEach(p=>{ const d=document.createElement('div'); d.className='lbl'; d.textContent=p.n; d.style.justifyContent='center'; host.appendChild(d); });
+  SRC.forEach(s=>{ const l=document.createElement('div'); l.className='lbl'; l.textContent=s.n; l.style.color=s.c; host.appendChild(l);
+    PAR.forEach(p=>{ const c=document.createElement('div'); c.className='cell'; c.textContent='·';
+      c.onclick=()=>{ const k=s.k+'_'+p.k; M[k]=!M[k]; c.classList.toggle('on',M[k]); };
+      cellEls[s.k+'_'+p.k]=c; host.appendChild(c); }); });
+  function sync(){ Object.keys(M).forEach(k=>cellEls[k].classList.toggle('on',M[k])); }
+  function setAll(v){ Object.keys(M).forEach(k=>M[k]=v); sync(); }
+  btn(el,'clear',()=>{ setAll(false); R.textContent='Sin asignaciones: la secuencia suena y la escena queda en su valor de reposo.'; });
+  btn(el,'preset1',()=>{ setAll(false); PAR.forEach(p=>M['kick_'+p.k]=true); sync();
+    R.textContent='Todos los parámetros asignados al bombo: los cinco saltan juntos al mismo tiempo, sin elementos diferenciables.'; });
+  btn(el,'preset2',()=>{ setAll(false);
+    M.kick_sc=true; M.kick_glo=true; M.hat_dis=true; M.hat_rot=true; M.bass_col=true; M.pad_glo=true; sync();
+    R.textContent='Asignación distribuida: cada instrumento fija su parámetro al detectar su evento. El hi-hat interpola rápido; el pad, lento.'; });
+  const seq=Sequencer(112,4,(s,t)=>{ const b=s%16, d=Math.max(0,(t-AC.currentTime)*1000);
+    if(b===0||b===6||b===10){ kick(t); setTimeout(()=>trigger('kick'),d); }
+    if(b%2===1){ hat(t,.16); setTimeout(()=>trigger('hat'),d); }
+    if(b===0||b===8||b===11){ sub(t,[55,55,73][b===0?0:b===8?1:2],.42,.42); setTimeout(()=>trigger('bass'),d); }
+    if(b===0&&(s/16)%2===0){ pad(t,[110,164.8,220,329.6],3.4,.08); setTimeout(()=>trigger('pad'),d); }
+  });
+  btn(el,'toggle',()=>{ unlock(); seq.running?seq.stop():seq.start(); });
+  let rot=0;
+  const P=[]; for(let i=0;i<160;i++) P.push({a:Math.random()*7,r:.4+Math.random()*.6});
+  const stopL=loop(()=>{ ctx.clearRect(0,0,w,h); ctx.fillStyle='#000'; ctx.fillRect(0,0,w,h);
+    Object.keys(V).forEach(k=>{ V[k]+=(TG[k]-V[k])*K[k]; HIT[k]*=.86; });
+    const any=p=>SRC.some(o=>M[o.k+'_'+p]);
+    const get=p=>{ let s=0,n=0; SRC.forEach(o=>{ if(M[o.k+'_'+p]){ s+=V[o.k]; n++; } }); return n?s/n:0; };
+    const sc=get('sc'), ro=get('rot'), co=get('col'), di=get('dis'), gl=get('glo');
+    const cx=w/2, cy=h/2, base=Math.min(w,h)*(any('sc')?0.11+sc*0.20:0.18);
+    rot += (ro*Math.PI*2 - rot)*0.14;
+    ctx.save(); ctx.translate(cx,cy); ctx.rotate(any('rot')?rot:0);
+    const sat=any('col')?Math.round(co*100):0, lum=any('glo')?Math.round(26+gl*48):46;
+    ctx.fillStyle='hsla(12,'+sat+'%,'+lum+'%,'+(any('glo')?(0.18+gl*0.62):0.42)+')';
+    ctx.beginPath(); for(let i=0;i<6;i++){ const a=i/6*Math.PI*2; const x=Math.cos(a)*base,y=Math.sin(a)*base; i?ctx.lineTo(x,y):ctx.moveTo(x,y);} ctx.closePath(); ctx.fill();
+    ctx.strokeStyle='hsl(12,'+sat+'%,'+Math.min(92,lum+34)+'%)'; ctx.lineWidth=1+(any('glo')?gl*3:0.5); ctx.stroke();
+    ctx.restore();
+    P.forEach(p=>{ const r=base*(1.22+p.r*0.95)+(any('dis')?di*80:0);
+      const a=p.a+(any('rot')?rot*.35:0); const x=cx+Math.cos(a)*r, y=cy+Math.sin(a)*r*.82;
+      ctx.fillStyle='hsla(12,'+sat+'%,'+Math.min(92,lum+26)+'%,'+(any('dis')?0.13+di*.6:0.16)+')';
+      ctx.fillRect(x-1.5,y-1.5,3,3); });
+    let lx=12; SRC.forEach(s=>{
+      ctx.fillStyle=s.c; ctx.globalAlpha=.20+HIT[s.k]*.80; ctx.fillRect(lx,12,3,10); ctx.globalAlpha=1;
+      ctx.fillStyle='#222222'; ctx.fillRect(lx+7,16,56,3);
+      ctx.fillStyle=s.c; ctx.fillRect(lx+7,16,56*V[s.k],3);
+      label(ctx,s.n,lx,28,'#3a3a3a',9); lx+=82; });
+    label(ctx,'cada evento fija un valor nuevo y se mantiene hasta el siguiente',12,h-18,'#3a3a3a',9);
+  });
+  return {stop(){ seq.stop(); stopL(); }};
+};
+
+
+/* ==================== ARRANQUE ==================== */
+(function(){
+  const m=(location.hash||'').match(/^#s(\d+)$/);
+  go(m?Math.min(slides.length,parseInt(m[1]))-1:0);
+})();
+</script>
+</body></html>

@@ -1,0 +1,5 @@
+.DS_Store
+*.mov
+*.orig.mp4
+media/v1-01-foley.mp4
+media/tmp_*

@@ -1,0 +1,52 @@
+MATERIAL DE LA PRESENTACIÓN
+===========================
+
+La presentación usa PRIMERO los archivos locales. Sólo si un archivo no está,
+cae al embed de YouTube / archive.org. Con todo descargado funciona 100 % offline.
+
+CÓMO BAJAR LO QUE FALTA
+-----------------------
+Doble clic en bajar-videos.command (al lado de taller-av.html).
+Necesita yt-dlp:   brew install yt-dlp    (o)    pip3 install -U yt-dlp
+
+CÓMO ABRIRLA
+------------
+Doble clic en abrir-taller.command → http://localhost:8321
+
+----------------------------------------------------------------------------
+
+YA ESTÁN EN LA CARPETA (los pusiste vos)
+
+  akira.mov                    Akira · slide "AKIRA / PRESCORING"
+  oreily.mov                   David O'Reilly · slide de la cita
+  bronie.mov                   Slide de video después de Predicción y recompensa
+  PADRINO.mp3                  Efecto McGurk · lo reproduce la tecla P
+                               (fallback automático a bicicleta.mp3)
+  AVANT.mov                    Destino común · video 1
+  KOREA.mov                    Destino común · video 2
+
+LOS BAJA EL SCRIPT
+
+  media/v1-01-foley.mp4        Cómo se fabrican los sonidos (foley)
+                               youtube.com/watch?v=OC7WSENO9H8
+
+  media/v1-06-ronan.mp4        Entrainment rítmico · Ronan (UC Santa Cruz)
+                               youtube.com/watch?v=s4nBevZJMvk
+
+  media/v1-06b-mit-genus.mp4   MIT Picower Institute · GENUS 40 Hz y Alzheimer
+                               youtube.com/watch?v=2W4ZdXOSXiI
+
+  media/v1-06-entrainment.mp4  Masa crítica · 32 metrónomos acoplados
+                               youtube.com/watch?v=5v5eBf2KwF8
+
+  media/v2-01-looney.mp4       A Corny Concerto (1943), dominio público
+                               archive.org/details/a-corny-concerto-1943_202304
+
+  media/img-bouba-kiki.svg     Bouba / Kiki · Wikimedia Commons
+  media/p2-01-barsheet.jpg     Bar sheet de Chuck Jones (ya está)
+
+FALTA GUARDARLA A MANO
+
+
+  media/p3-01-patch.png        Captura de tu patch: umbral, histéresis,
+                               refractario y envolvente.
